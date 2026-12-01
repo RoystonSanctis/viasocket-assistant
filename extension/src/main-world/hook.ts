@@ -1460,7 +1460,14 @@ function install(): void {
           }
         }
 
-        if (stepType === 'ifBlock' || stepType === 'if') {
+        const isElseBlockNode =
+          block.isElseBlock === true ||
+          ((stepType === 'ifBlock' || stepType === 'if') &&
+            slug.startsWith('ifcb') &&
+            typeof block.condition === 'string' &&
+            block.condition.trimStart().startsWith('!(('))
+
+        if ((stepType === 'ifBlock' || stepType === 'if') && !isElseBlockNode) {
           const condStr = typeof block.condition === 'string' ? block.condition : ''
           if (condStr) {
             const matches = condStr.matchAll(
@@ -1656,8 +1663,13 @@ function install(): void {
         }
 
         const normalizedType = isDelayBlock(block, slug) ? 'delay' : stepType
-        const conditionStr = typeof block.condition === 'string' ? block.condition : undefined
-        const statementStr = typeof block.statement === 'string' ? block.statement : undefined
+        const conditionStr = isElseBlockNode ? undefined : typeof block.condition === 'string' ? block.condition : undefined
+        const statementStr = isElseBlockNode
+          ? 'Runs when no IF condition matches'
+          : typeof block.statement === 'string'
+            ? block.statement
+            : undefined
+        const displayTitle = isElseBlockNode ? 'Else' : stepTitle
         const breakModeStr = normalizedType === 'break' && typeof block.mode === 'string' ? block.mode : undefined
         const rawIfResult =
           (normalizedType === 'ifBlock' || normalizedType === 'if') && isLogView && hasRun
@@ -1669,7 +1681,7 @@ function install(): void {
           id: slug,
           slugName: slug,
           identifier: stepIdentifier || undefined,
-          title: stepTitle,
+          title: displayTitle,
           type: normalizedType,
           iconUrl,
           depth: 1,
@@ -1684,6 +1696,7 @@ function install(): void {
           condition: conditionStr,
           statement: statementStr,
           conditionResult,
+          isElseBlock: isElseBlockNode || undefined,
           breakMode: breakModeStr,
           isSampleOutput,
         })
@@ -1853,10 +1866,18 @@ function install(): void {
           stage++
         }
 
-        // Assign subStageIndex inside each ifBlock from orderMap[ifSlug]
+        // Assign ifGroupId and subStageIndex inside each ifGroup / ifBlock
         for (const [parentSlug, childList] of Object.entries(orderMap)) {
           const pBlk = obj(blocks[parentSlug])
           const pType = typeof pBlk.type === 'string' ? pBlk.type : ''
+          if (pType === 'ifGroup' && Array.isArray(childList)) {
+            for (const item of childList) {
+              if (typeof item === 'string' && nodeBySlug.has(item)) {
+                nodeBySlug.get(item)!.ifGroupId = parentSlug
+              }
+            }
+            continue
+          }
           if ((pType !== 'ifBlock' && pType !== 'if') || !Array.isArray(childList)) continue
 
           let subStage = 0

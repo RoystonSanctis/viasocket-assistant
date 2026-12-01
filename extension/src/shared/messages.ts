@@ -209,6 +209,8 @@ export interface FlowGraphNode {
   condition?: string
   statement?: string
   conditionResult?: boolean
+  isElseBlock?: boolean
+  ifGroupId?: string
   breakMode?: string
   isSampleOutput?: boolean
   parentIfSlug?: string

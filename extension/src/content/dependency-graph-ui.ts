@@ -2184,6 +2184,76 @@ body.dark .vs-graph-if-group.vs-if-group-hovered,
   --vs-if-glow: rgba(249, 115, 22, 0.28);
 }
 
+.vs-graph-if-group.vs-if-else-group {
+  --vs-if-accent: #64748b;
+  --vs-if-border: rgba(100, 116, 139, 0.55);
+  --vs-if-bg: rgba(100, 116, 139, 0.05);
+  --vs-if-glow: rgba(100, 116, 139, 0.28);
+  border-style: dotted;
+}
+
+.vs-theme-dark .vs-graph-if-group.vs-if-else-group,
+html.dark .vs-graph-if-group.vs-if-else-group,
+body.dark .vs-graph-if-group.vs-if-else-group,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-if-group.vs-if-else-group {
+  --vs-if-accent: #94a3b8;
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge {
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+  border-color: rgba(100, 116, 139, 0.4);
+  letter-spacing: 0.06em;
+}
+
+.vs-theme-dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+html.dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+body.dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.vs-graph-card-rhombus.vs-if-else-card:not(.vs-if-res-true):not(.vs-if-res-false):not(.vs-graph-card-not-run) .vs-graph-rhombus-poly {
+  stroke: #64748b;
+  stroke-dasharray: 6 3;
+}
+
+.vs-graph-branch-bundle {
+  position: absolute;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.03);
+  border-radius: 18px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vs-theme-dark .vs-graph-branch-bundle,
+html.dark .vs-graph-branch-bundle,
+body.dark .vs-graph-branch-bundle,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-branch-bundle {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.vs-graph-branch-bundle-header {
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  background: var(--vs-g-bg, #ffffff);
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--vs-g-text-secondary, #64748b);
+  pointer-events: none;
+}
+
 .vs-graph-if-group-header {
   position: absolute;
   top: -12px;
@@ -2203,7 +2273,77 @@ body.dark .vs-graph-if-group.vs-if-group-hovered,
   transition: box-shadow 0.16s ease, border-color 0.16s ease;
 }
 
-.vs-graph-if-group.vs-if-group-hovered > .vs-graph-if-group-header {
+.vs-graph-if-group.vs-if-group-hovered > .vs-graph-if-group.vs-if-else-group {
+  --vs-if-accent: #64748b;
+  --vs-if-border: rgba(100, 116, 139, 0.55);
+  --vs-if-bg: rgba(100, 116, 139, 0.05);
+  --vs-if-glow: rgba(100, 116, 139, 0.28);
+  border-style: dotted;
+}
+
+.vs-theme-dark .vs-graph-if-group.vs-if-else-group,
+html.dark .vs-graph-if-group.vs-if-else-group,
+body.dark .vs-graph-if-group.vs-if-else-group,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-if-group.vs-if-else-group {
+  --vs-if-accent: #94a3b8;
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge {
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+  border-color: rgba(100, 116, 139, 0.4);
+  letter-spacing: 0.06em;
+}
+
+.vs-theme-dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+html.dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+body.dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-badge {
+  background: rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.4);
+}
+
+.vs-graph-card-rhombus.vs-if-else-card:not(.vs-if-res-true):not(.vs-if-res-false):not(.vs-graph-card-not-run) .vs-graph-rhombus-poly {
+  stroke: #64748b;
+  stroke-dasharray: 6 3;
+}
+
+.vs-graph-branch-bundle {
+  position: absolute;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: rgba(148, 163, 184, 0.03);
+  border-radius: 18px;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.vs-theme-dark .vs-graph-branch-bundle,
+html.dark .vs-graph-branch-bundle,
+body.dark .vs-graph-branch-bundle,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-branch-bundle {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.04);
+}
+
+.vs-graph-branch-bundle-header {
+  position: absolute;
+  top: -10px;
+  left: 16px;
+  background: var(--vs-g-bg, #ffffff);
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--vs-g-text-secondary, #64748b);
+  pointer-events: none;
+}
+
+.vs-graph-if-group-header {
   border-color: var(--vs-if-accent);
   box-shadow: 0 0 12px var(--vs-if-glow);
 }
@@ -3698,9 +3838,12 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       ): void => {
         const groupSlug = ifNode.slugName
         const groupEl = document.createElement('div')
-        groupEl.className = `vs-graph-if-group vs-if-color-${colorIdx}`
+        groupEl.className = `vs-graph-if-group vs-if-color-${colorIdx}${ifNode.isElseBlock ? ' vs-if-else-group' : ''}`
         groupEl.setAttribute('data-if-group', groupSlug)
         groupEl.setAttribute('data-if-level', String(level))
+        if (ifNode.ifGroupId) {
+          groupEl.setAttribute('data-if-group-id', ifNode.ifGroupId)
+        }
         if (level === 0) {
           const stageCol = ifNode.stageIndex ?? (maxTopDepth + 1)
           groupEl.setAttribute('data-if-stage-col', String(stageCol))
@@ -3716,7 +3859,12 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
         const header = document.createElement('div')
         header.className = 'vs-graph-if-group-header'
-        header.innerHTML = `<span>${level > 0 ? `NESTED IF (L${level + 1})` : 'IF CONDITION'}</span><span style="color: var(--vs-g-text-primary, #1f2328)">${escapeHtml(ifNode.title)}</span>`
+        const headerKind = ifNode.isElseBlock
+          ? (level > 0 ? `NESTED ELSE (L${level + 1})` : 'ELSE')
+          : (level > 0 ? `NESTED IF (L${level + 1})` : 'IF CONDITION')
+        header.innerHTML = ifNode.isElseBlock
+          ? `<span>${headerKind}</span><span style="color: var(--vs-g-text-secondary, #64748b); font-weight: 500;">Fallback</span>`
+          : `<span>${headerKind}</span><span style="color: var(--vs-g-text-primary, #1f2328)">${escapeHtml(ifNode.title)}</span>`
         groupEl.appendChild(header)
         nodesLayer.appendChild(groupEl)
 
@@ -4046,6 +4194,47 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         }
 
         currentX = colMaxRight + 90
+      }
+
+      // Render outer IF/ELSE branch-group bundles around sibling if-groups sharing the same ifGroupId
+      nodesLayer.querySelectorAll('.vs-graph-branch-bundle').forEach((b) => b.remove())
+      const bundlesMap = new Map<string, HTMLElement[]>()
+      nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group[data-if-group-id]').forEach((g) => {
+        const gid = g.getAttribute('data-if-group-id') || ''
+        if (!gid) return
+        if (!bundlesMap.has(gid)) bundlesMap.set(gid, [])
+        bundlesMap.get(gid)!.push(g)
+      })
+      for (const [, bundleGroups] of bundlesMap.entries()) {
+        if (bundleGroups.length < 2) continue
+        let minL = Infinity
+        let minT = Infinity
+        let maxR = -Infinity
+        let maxB = -Infinity
+        for (const g of bundleGroups) {
+          const l = parseFloat(g.style.left) || 0
+          const t = parseFloat(g.style.top) || 0
+          const w = parseFloat(g.style.width) || 360
+          const h = parseFloat(g.style.height) || 260
+          minL = Math.min(minL, l)
+          minT = Math.min(minT, t)
+          maxR = Math.max(maxR, l + w)
+          maxB = Math.max(maxB, t + h)
+        }
+        const padX = 18
+        const padTop = 22
+        const padBottom = 18
+        const bundleEl = document.createElement('div')
+        bundleEl.className = 'vs-graph-branch-bundle'
+        bundleEl.style.left = `${minL - padX}px`
+        bundleEl.style.top = `${minT - padTop}px`
+        bundleEl.style.width = `${maxR - minL + padX * 2}px`
+        bundleEl.style.height = `${maxB - minT + padTop + padBottom}px`
+        const bHeader = document.createElement('div')
+        bHeader.className = 'vs-graph-branch-bundle-header'
+        bHeader.textContent = `IF / ELSE BRANCHES (${bundleGroups.length})`
+        bundleEl.appendChild(bHeader)
+        nodesLayer.insertBefore(bundleEl, nodesLayer.firstChild)
       }
     } else {
       for (const [, colCards] of colCardsMap.entries()) {
@@ -4664,6 +4853,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     if (isIfNode) {
       card.classList.add('vs-graph-card-rhombus')
+      if (node.isElseBlock) {
+        card.classList.add('vs-if-else-card')
+      }
       if (node.hasRun !== false && node.conditionResult !== undefined) {
         card.classList.add(node.conditionResult ? 'vs-if-res-true' : 'vs-if-res-false')
       }
@@ -4671,18 +4863,21 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         node.hasRun !== false && node.conditionResult !== undefined
           ? `<span class="vs-graph-status-chip ${node.conditionResult ? 'if-true' : 'if-false'}">${node.conditionResult ? 'True' : 'False'}</span>`
           : ''
-      const condPreview = node.statement || node.condition || 'Conditional branch'
+      const condPreview = node.isElseBlock
+        ? 'Runs when no IF condition matches'
+        : (node.statement || node.condition || 'Conditional branch')
+      const badgeLabel = node.isElseBlock ? 'ELSE' : 'IF Condition'
       card.innerHTML = `
         <svg class="vs-graph-rhombus-svg" viewBox="0 0 224 224" aria-hidden="true">
           <polygon class="vs-graph-rhombus-poly" points="112,4 220,112 112,220 4,112" />
         </svg>
         <div class="vs-graph-rhombus-inner">
-          <span class="vs-graph-rhombus-badge">IF Condition</span>
+          <span class="vs-graph-rhombus-badge">${badgeLabel}</span>
           <p class="vs-graph-rhombus-title">${escapeHtml(node.title)}</p>
           <p class="vs-graph-rhombus-cond">${escapeHtml(condPreview)}</p>
           ${condResultChipHtml}${statusChipHtml}
           <div class="vs-graph-rhombus-actions">
-            ${node.isIndependent ? `<span class="vs-graph-card-badge indep">Indep</span>` : ''}
+            ${node.isIndependent && !node.isElseBlock ? `<span class="vs-graph-card-badge indep">Indep</span>` : ''}
             <button class="vs-graph-edit-btn" aria-label="Edit step" type="button">
               <svg class="MuiSvgIcon-root" viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
             </button>
