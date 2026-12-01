@@ -485,7 +485,8 @@ body.vs-graph-active .MuiPopper-root.z-\[50\] {
   user-select: none;
 }
 
-.vs-graph-filter-btn {
+.vs-graph-filter-btn,
+.vs-graph-mode-btn {
   background: transparent;
   border: none;
   color: var(--vs-g-text-secondary, #8b949e);
@@ -498,14 +499,36 @@ body.vs-graph-active .MuiPopper-root.z-\[50\] {
   font-family: inherit;
 }
 
-.vs-graph-filter-btn:hover {
+.vs-graph-filter-btn:hover,
+.vs-graph-mode-btn:hover {
   color: var(--vs-g-text-primary, #f0f6fc);
 }
 
-.vs-graph-filter-btn.active {
+.vs-graph-filter-btn.active,
+.vs-graph-mode-btn.active {
   background: var(--vs-g-filter-active-bg, rgba(255, 255, 255, 0.1));
   color: var(--vs-g-filter-active-text, #ffffff);
   font-weight: 600;
+}
+
+.vs-graph-mode-btn[data-mode="log"].active {
+  background: rgba(59, 130, 246, 0.22);
+  color: #60a5fa;
+}
+
+.vs-graph-mode-btn[data-mode="debug"].active {
+  background: rgba(129, 140, 248, 0.25);
+  color: #a5b4fc;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-mode-btn[data-mode="log"].active {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-mode-btn[data-mode="debug"].active {
+  background: rgba(79, 70, 229, 0.14);
+  color: #4338ca;
 }
 
 
@@ -746,7 +769,7 @@ body.vs-graph-active [data-testid="build-flow-card"] {
 }
 
 /* Not-run / unexecuted connections */
-.vs-graph-path.not-run {
+.vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
   stroke: #cbd5e1 !important;
   stroke-dasharray: 6, 4 !important;
   stroke-width: 2px !important;
@@ -754,33 +777,33 @@ body.vs-graph-active [data-testid="build-flow-card"] {
   transition: opacity 0.2s ease, stroke 0.15s ease;
 }
 
-.vs-theme-light .vs-graph-path.not-run,
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run {
+.vs-theme-light .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
   stroke: #94a3b8 !important;
   opacity: 0.55 !important;
 }
 
 @media (prefers-color-scheme: dark) {
-  .vs-graph-path.not-run,
-  #vs-dependency-graph-overlay .vs-graph-path.not-run {
+  .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+  #vs-dependency-graph-overlay .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
     stroke: #cbd5e1 !important;
     opacity: 0.55 !important;
   }
 }
 
-.vs-theme-dark .vs-graph-path.not-run,
-html.dark .vs-graph-path.not-run,
-body.dark .vs-graph-path.not-run,
-html[data-theme="dark"] .vs-graph-path.not-run,
-body[data-theme="dark"] .vs-graph-path.not-run,
-#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-path.not-run {
+.vs-theme-dark .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+html.dark .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+body.dark .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+html[data-theme="dark"] .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+body[data-theme="dark"] .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output),
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-path.not-run:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
   stroke: #cbd5e1 !important;
   opacity: 0.55 !important;
 }
 
 .vs-graph-path.not-run:hover,
-.vs-graph-path.not-run.highlighted,
-.vs-graph-path.not-run.locked {
+.vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+.vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output) {
   stroke: #f1f5f9 !important;
   stroke-width: 3px !important;
   opacity: 0.95 !important;
@@ -789,11 +812,11 @@ body[data-theme="dark"] .vs-graph-path.not-run,
 }
 
 .vs-theme-light .vs-graph-path.not-run:hover,
-.vs-theme-light .vs-graph-path.not-run.highlighted,
-.vs-theme-light .vs-graph-path.not-run.locked,
+.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+.vs-theme-light .vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output),
 #vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run:hover,
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.highlighted,
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.locked {
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output) {
   stroke: #64748b !important;
   filter: drop-shadow(0 0 6px rgba(100, 116, 139, 0.6)) !important;
 }
@@ -2524,6 +2547,217 @@ body.dark .vs-graph-branch-bundle,
   color: #64748b;
 }
 
+.vs-graph-rhombus-overview-icon {
+  display: none;
+  width: 40px;
+  height: 40px;
+  color: #f59e0b;
+}
+
+.vs-graph-card-rhombus.vs-if-res-true .vs-graph-rhombus-overview-icon {
+  color: #22c55e;
+}
+
+.vs-graph-card-rhombus.vs-if-res-false .vs-graph-rhombus-overview-icon {
+  color: #ef4444;
+}
+
+.vs-graph-card-rhombus.vs-if-else-card .vs-graph-rhombus-overview-icon {
+  color: #6366f1;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-overview-icon {
+  color: #94a3b8;
+  opacity: 0.7;
+}
+
+/* Semantic Overview Mode (zoom < 35%): Icon-only shapes + flow guide lines */
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
+  width: 108px !important;
+  height: 108px !important;
+  min-width: 108px !important;
+  max-width: 108px !important;
+  border-radius: 18px !important;
+  align-items: center;
+  justify-content: center;
+  padding: 0 !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) .vs-graph-card-header {
+  padding: 0 !important;
+  border: none !important;
+  background: transparent !important;
+  justify-content: center !important;
+  width: 100%;
+  height: 100%;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) .vs-graph-card-avatar {
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 12px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) .vs-graph-card-avatar img {
+  width: 44px !important;
+  height: 44px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-section,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-title-box,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-actions {
+  display: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-circle,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-break {
+  width: 108px !important;
+  height: 108px !important;
+  min-width: 108px !important;
+  max-width: 108px !important;
+  padding: 0 !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-circle > svg,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-break > svg {
+  width: 46px !important;
+  height: 46px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-circle-badge,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-break-badge,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-circle-title,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-circle-sub,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-status-chip,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-actions {
+  display: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-rhombus {
+  width: 128px !important;
+  height: 128px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-inner {
+  width: auto !important;
+  padding: 0 !important;
+  gap: 0 !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-badge,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-title,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-cond {
+  display: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-rhombus-overview-icon {
+  display: block !important;
+}
+
+.vs-graph-flow-guide {
+  fill: none;
+  stroke: #3b82f6;
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0.96;
+  transition: opacity 0.15s ease;
+}
+
+.vs-graph-flow-guide.not-run {
+  stroke: #94a3b8;
+  stroke-dasharray: 10 8;
+  stroke-width: 3.5;
+  opacity: 0.28;
+}
+
+.vs-graph-flow-guide.break-guide {
+  stroke: #ef4444;
+  stroke-width: 5;
+  opacity: 0.96;
+}
+
+.vs-graph-svg.has-active-connection .vs-graph-flow-guide {
+  opacity: 0.08 !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-not-run {
+  opacity: 0.36;
+  filter: grayscale(0.75);
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight) {
+  opacity: 0.22 !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-step-hovered,
+#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-source-highlight,
+#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-target-highlight {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-step-hovered {
+  border-color: #6366f1 !important;
+  box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.85), 0 8px 24px rgba(99, 102, 241, 0.45) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-source-highlight {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.85), 0 8px 24px rgba(16, 185, 129, 0.4) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-target-highlight {
+  border-color: #0ea5e9 !important;
+  box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.85), 0 8px 24px rgba(14, 165, 233, 0.4) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-rhombus.card-step-hovered .vs-graph-rhombus-poly {
+  stroke: #6366f1 !important;
+  stroke-width: 7px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-rhombus.card-source-highlight .vs-graph-rhombus-poly {
+  stroke: #10b981 !important;
+  stroke-width: 7px !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-rhombus.card-target-highlight .vs-graph-rhombus-poly,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-rhombus.card-connected-highlight:not(.card-source-highlight):not(.card-step-hovered) .vs-graph-rhombus-poly {
+  stroke: #0ea5e9 !important;
+  stroke-width: 7px !important;
+}
+
+.vs-graph-debug-overview-path {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.vs-graph-debug-overview-path.input {
+  stroke: #34d399;
+  filter: drop-shadow(0 0 6px rgba(52, 211, 153, 0.7));
+}
+
+.vs-graph-debug-overview-path.output {
+  stroke: #38bdf8;
+  filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.7));
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-debug-overview-path.input {
+  stroke: #059669;
+  filter: drop-shadow(0 0 5px rgba(5, 150, 105, 0.55));
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-debug-overview-path.output {
+  stroke: #0284c7;
+  filter: drop-shadow(0 0 5px rgba(2, 132, 199, 0.55));
+}
+
 /* JSON Details Modal */
 .vs-graph-modal-backdrop {
   position: fixed;
@@ -2674,6 +2908,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   let overlayEl: HTMLElement | null = null
   let currentGraphData: FlowGraphData | null = null
   let currentFilter: 'all' | 'dependent' | 'independent' = 'all'
+  let graphViewMode: 'log' | 'debug' = 'log'
 
   let pan = { x: 80, y: 70 }
   let zoom = 1.0
@@ -3321,7 +3556,16 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         <div class="vs-graph-canvas-bg"></div>
         <div class="vs-graph-top-bar">
           <div class="vs-graph-top-left"></div>
-          <div class="vs-graph-top-right"></div>
+          <div class="vs-graph-top-right">
+          <div class="vs-graph-filter-group vs-graph-mode-toggle" role="group" aria-label="Graph View Mode">
+            <button class="vs-graph-mode-btn ${graphViewMode === 'log' ? 'active' : ''}" data-mode="log" title="Log mode: highlight actual executed log steps and path">
+              Log
+            </button>
+            <button class="vs-graph-mode-btn ${graphViewMode === 'debug' ? 'active' : ''}" data-mode="debug" title="Debug mode: hover step to highlight input (green) & output (blue) dependencies">
+              Debug
+            </button>
+          </div>
+        </div>
         </div>
         <div class="vs-graph-viewport" style="display:flex;align-items:center;justify-content:center;color:#ef4444;font-size:13px;">
           Unable to load workflow graph data. Try reloading the page.
@@ -3335,6 +3579,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const initDrawer = getLogsHistoryDrawer()
     lastDrawerOpen = !!initDrawer
 
+    zoom = 1
     renderView()
     requestAnimationFrame(() => {
       fitView()
@@ -3403,7 +3648,16 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           </div>
         </div>
 
-        <div class="vs-graph-top-right"></div>
+        <div class="vs-graph-top-right">
+          <div class="vs-graph-filter-group vs-graph-mode-toggle" role="group" aria-label="Graph View Mode">
+            <button class="vs-graph-mode-btn ${graphViewMode === 'log' ? 'active' : ''}" data-mode="log" title="Log mode: highlight actual executed log steps and path">
+              Log
+            </button>
+            <button class="vs-graph-mode-btn ${graphViewMode === 'debug' ? 'active' : ''}" data-mode="debug" title="Debug mode: hover step to highlight input (green) & output (blue) dependencies">
+              Debug
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- Canvas Viewport -->
@@ -3463,6 +3717,24 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       })
     })
 
+    overlayEl.querySelectorAll('.vs-graph-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        const mode = (e.currentTarget as HTMLElement).getAttribute('data-mode') as 'log' | 'debug'
+        if (mode && mode !== graphViewMode) {
+          graphViewMode = mode
+          overlayEl?.querySelectorAll('.vs-graph-mode-btn').forEach((b) => {
+            b.classList.toggle('active', b.getAttribute('data-mode') === mode)
+          })
+          overlayEl?.classList.toggle('vs-graph-mode-debug', mode === 'debug')
+          if (mode === 'log') {
+            unlockActivePaths(true)
+            clearHighlights()
+          }
+        }
+      })
+    })
+    overlayEl.classList.toggle('vs-graph-mode-debug', graphViewMode === 'debug')
+
     overlayEl.querySelector('#vs-zoom-in')?.addEventListener('click', () => setZoom(zoom * 1.15))
     overlayEl.querySelector('#vs-zoom-out')?.addEventListener('click', () => setZoom(zoom / 1.15))
     overlayEl.querySelector('#vs-zoom-fit')?.addEventListener('click', () => {
@@ -3476,26 +3748,74 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const viewport = overlayEl.querySelector('#vs-graph-viewport') as HTMLElement
     setupCanvasInteractions(viewport)
 
+    overlayEl.classList.toggle('vs-graph-overview-mode', zoom < OVERVIEW_ZOOM_THRESHOLD)
     layoutAndRenderNodes()
     updateTransform()
   }
 
+  const OVERVIEW_ZOOM_THRESHOLD = 0.35
+  const MIN_ZOOM = 0.10
+
   function setZoom(newZoom: number, originX?: number, originY?: number): void {
-    const clamped = Math.max(0.35, Math.min(2.0, newZoom))
-    if (originX !== undefined && originY !== undefined) {
-      const ratio = clamped / zoom
-      pan.x = originX - (originX - pan.x) * ratio
-      pan.y = originY - (originY - pan.y) * ratio
-    } else {
-      const viewport = overlayEl?.querySelector('#vs-graph-viewport') as HTMLElement | null
-      const rect = viewport ? viewport.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight }
-      const cx = rect.width / 2
-      const cy = rect.height / 2
-      const ratio = clamped / zoom
-      pan.x = cx - (cx - pan.x) * ratio
-      pan.y = cy - (cy - pan.y) * ratio
+    const prevOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
+    const clamped = Math.max(MIN_ZOOM, Math.min(2.0, newZoom))
+    const nextOverview = clamped < OVERVIEW_ZOOM_THRESHOLD
+
+    const viewport = overlayEl?.querySelector('#vs-graph-viewport') as HTMLElement | null
+    const rect = viewport ? viewport.getBoundingClientRect() : { width: window.innerWidth, height: window.innerHeight }
+    const ax = originX !== undefined ? originX : rect.width / 2
+    const ay = originY !== undefined ? originY : rect.height / 2
+
+    let anchorCard: HTMLElement | null = null
+    let anchorRelX = 0.5
+    let anchorRelY = 0.5
+    if (prevOverview !== nextOverview && overlayEl) {
+      const wx = (ax - pan.x) / zoom
+      const wy = (ay - pan.y) / zoom
+      const cards = Array.from(overlayEl.querySelectorAll<HTMLElement>('.vs-graph-card'))
+      let bestDistSq = Infinity
+      for (const c of cards) {
+        const l = parseFloat(c.style.left) || 0
+        const t = parseFloat(c.style.top) || 0
+        const w = c.offsetWidth || 108
+        const h = c.offsetHeight || 108
+        if (wx >= l && wx <= l + w && wy >= t && wy <= t + h) {
+          anchorCard = c
+          anchorRelX = (wx - l) / w
+          anchorRelY = (wy - t) / h
+          break
+        }
+        const cx = l + w / 2
+        const cy = t + h / 2
+        const dSq = (cx - wx) * (cx - wx) + (cy - wy) * (cy - wy)
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq
+          anchorCard = c
+        }
+      }
     }
+
+    const ratio = clamped / zoom
+    pan.x = ax - (ax - pan.x) * ratio
+    pan.y = ay - (ay - pan.y) * ratio
     zoom = clamped
+
+    if (overlayEl) {
+      overlayEl.classList.toggle('vs-graph-overview-mode', nextOverview)
+    }
+    if (prevOverview !== nextOverview) {
+      reflowNodePositions()
+      if (anchorCard) {
+        const nl = parseFloat(anchorCard.style.left) || 0
+        const nt = parseFloat(anchorCard.style.top) || 0
+        const nw = anchorCard.offsetWidth || 360
+        const nh = anchorCard.offsetHeight || 180
+        const newWx = nl + anchorRelX * nw
+        const newWy = nt + anchorRelY * nh
+        pan.x = ax - newWx * zoom
+        pan.y = ay - newWy * zoom
+      }
+    }
     updateTransform()
   }
 
@@ -3746,11 +4066,53 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     const scaleX = (availableWidth - padding * 2) / graphWidth
     const scaleY = (rect.height - padding * 2) / graphHeight
-    const targetZoom = Math.max(0.4, Math.min(1.0, Math.min(scaleX, scaleY)))
+    const targetZoom = Math.max(MIN_ZOOM, Math.min(1.0, Math.min(scaleX, scaleY)))
+    const prevOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
+    const wasOverviewClass = overlayEl?.classList.contains('vs-graph-overview-mode') ?? false
+    const nextOverview = targetZoom < OVERVIEW_ZOOM_THRESHOLD
 
     zoom = targetZoom
-    pan.x = availableLeft + (availableWidth - graphWidth * zoom) / 2 - minX * zoom
-    pan.y = (rect.height - graphHeight * zoom) / 2 - minY * zoom
+    if (overlayEl) {
+      overlayEl.classList.toggle('vs-graph-overview-mode', nextOverview)
+    }
+    if (prevOverview !== nextOverview || wasOverviewClass !== nextOverview) {
+      reflowNodePositions()
+      // Re-measure compact/expanded bounds after mode switch so fitView centers accurately
+      const updatedCards = Array.from(overlayEl?.querySelectorAll('.vs-graph-card') || [])
+      if (updatedCards.length > 0) {
+        minX = Infinity
+        minY = Infinity
+        maxX = -Infinity
+        maxY = -Infinity
+        for (const card of updatedCards) {
+          const el = card as HTMLElement
+          const left = parseFloat(el.style.left) || 0
+          const top = parseFloat(el.style.top) || 0
+          const width = el.offsetWidth || 108
+          const height = el.offsetHeight || 108
+          minX = Math.min(minX, left)
+          minY = Math.min(minY, top)
+          maxX = Math.max(maxX, left + width)
+          maxY = Math.max(maxY, top + height)
+        }
+        const uw = maxX - minX
+        const uh = maxY - minY
+        if (uw > 0 && uh > 0) {
+          const sx2 = (availableWidth - padding * 2) / uw
+          const sy2 = (rect.height - padding * 2) / uh
+          const maxAllowedZoom = nextOverview ? OVERVIEW_ZOOM_THRESHOLD - 0.01 : 1.0
+          zoom = Math.max(MIN_ZOOM, Math.min(maxAllowedZoom, Math.min(sx2, sy2)))
+          if (overlayEl) {
+            overlayEl.classList.toggle('vs-graph-overview-mode', zoom < OVERVIEW_ZOOM_THRESHOLD)
+          }
+          pan.x = availableLeft + (availableWidth - uw * zoom) / 2 - minX * zoom
+          pan.y = (rect.height - uh * zoom) / 2 - minY * zoom
+        }
+      }
+    } else {
+      pan.x = availableLeft + (availableWidth - graphWidth * zoom) / 2 - minX * zoom
+      pan.y = (rect.height - graphHeight * zoom) / 2 - minY * zoom
+    }
 
     if (animated) {
       animateTransform(250)
@@ -3761,6 +4123,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   function layoutAndRenderNodes(): void {
     if (!currentGraphData || !overlayEl) return
+    overlayEl.classList.remove('has-debug-hover')
+    overlayEl.classList.toggle('vs-graph-overview-mode', zoom < OVERVIEW_ZOOM_THRESHOLD)
     const { trigger, steps } = currentGraphData
     const nodesLayer = overlayEl.querySelector('#vs-graph-nodes-layer') as HTMLElement
     nodesLayer.innerHTML = ''
@@ -4041,6 +4405,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (!overlayEl || !currentGraphData) return
     const nodesLayer = overlayEl.querySelector('#vs-graph-nodes-layer') as HTMLElement | null
     if (!nodesLayer) return
+    const isOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
 
     const colCardsMap = new Map<number, HTMLElement[]>()
     const cards = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-card[data-col]'))
@@ -4103,7 +4468,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           groupMaxRight = Math.max(groupMaxRight, gx + 28 + condCard.offsetWidth)
         }
 
-        const innerStartX = gx + 28 + 224 + 80
+        const innerStartX = gx + 28 + (condCard?.offsetWidth || (isOverview ? 128 : 224)) + (isOverview ? 48 : 80)
         // Place Independent Steps ABOVE Dependent Steps inside the if-group
         let depInnerTop = innerTop
         const subLabel = nodesLayer.querySelector<HTMLElement>(`.vs-graph-if-sublabel[data-if-sublabel="${groupSlug}"]`)
@@ -4202,8 +4567,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           }
         }
 
-        const groupHeight = Math.max(260, groupMaxBottom - gy + 28)
-        const groupWidth = Math.max(360, groupMaxRight - gx + 28)
+        const groupHeight = Math.max(isOverview ? 150 : 260, groupMaxBottom - gy + 28)
+        const groupWidth = Math.max(isOverview ? 210 : 360, groupMaxRight - gx + 28)
         groupEl.style.height = `${groupHeight}px`
         groupEl.style.width = `${groupWidth}px`
         return { width: groupWidth, height: groupHeight }
@@ -4223,24 +4588,25 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         const colGroups = topIfGroups.filter((g) => parseInt(g.getAttribute('data-if-stage-col') || '1', 10) === stageCol)
 
         let colY = depStartY
-        let colMaxRight = currentX + 360
+        const defaultColW = isOverview ? 128 : 360
+        let colMaxRight = currentX + defaultColW
 
         for (const card of colCards) {
-          const w = card.offsetWidth || 360
-          const xOff = Math.max(0, (360 - w) / 2)
+          const w = card.offsetWidth || defaultColW
+          const xOff = Math.max(0, (defaultColW - w) / 2)
           card.style.left = `${currentX + xOff}px`
           card.style.top = `${colY}px`
-          colY += card.offsetHeight + 32
+          colY += card.offsetHeight + (isOverview ? 24 : 32)
           colMaxRight = Math.max(colMaxRight, currentX + xOff + w)
         }
 
         for (const groupEl of colGroups) {
           const size = reflowIfGroupRecursive(groupEl, currentX, colY)
-          colY += size.height + 36
+          colY += size.height + (isOverview ? 24 : 36)
           colMaxRight = Math.max(colMaxRight, currentX + size.width)
         }
 
-        currentX = colMaxRight + 90
+        currentX = colMaxRight + (isOverview ? 64 : 90)
       }
 
       // Render outer IF/ELSE branch-group bundles around sibling if-groups sharing the same ifGroupId
@@ -4284,12 +4650,28 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         nodesLayer.insertBefore(bundleEl, nodesLayer.firstChild)
       }
     } else {
-      for (const [, colCards] of colCardsMap.entries()) {
+      const sortedCols = Array.from(colCardsMap.keys()).sort((a, b) => a - b)
+      let currentX = 60
+      for (const colIdx of sortedCols) {
+        const colCards = colCardsMap.get(colIdx) || []
         let currentY = depStartY
+        let colMaxRight = currentX + (isOverview ? 128 : 360)
         for (const card of colCards) {
+          if (!card.dataset.origLeft) {
+            card.dataset.origLeft = card.style.left || `${currentX}px`
+          }
+          if (isOverview) {
+            const w = card.offsetWidth || 108
+            const xOff = Math.max(0, (128 - w) / 2)
+            card.style.left = `${currentX + xOff}px`
+            colMaxRight = Math.max(colMaxRight, currentX + xOff + w)
+          } else if (card.dataset.origLeft) {
+            card.style.left = card.dataset.origLeft
+          }
           card.style.top = `${currentY}px`
-          currentY += card.offsetHeight + 32
+          currentY += card.offsetHeight + (isOverview ? 24 : 32)
         }
+        currentX = colMaxRight + (isOverview ? 64 : 90)
       }
     }
 
@@ -4747,6 +5129,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       if (lockedState) return
       const related = e.relatedTarget as HTMLElement | null
       if (
+        graphViewMode === 'debug' &&
         related &&
         related.closest('.vs-graph-card')?.getAttribute('data-node-id') === node.id &&
         !related.closest('.vs-graph-row, .vs-graph-nested-row')
@@ -4914,11 +5297,15 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         ? 'Runs when no IF condition matches'
         : (node.statement || node.condition || 'Conditional branch')
       const badgeLabel = node.isElseBlock ? 'ELSE' : 'IF Condition'
+      const rhombusOverviewIcon = node.isElseBlock
+        ? `<svg class="vs-graph-rhombus-overview-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z"/></svg>`
+        : `<svg class="vs-graph-rhombus-overview-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 4l2.29 2.29-2.88 2.88 1.42 1.42 2.88-2.88L20 10V4zm-4 0H4v6l2.29-2.29 4.71 4.7V20h2v-8.41l-5.29-5.3z"/></svg>`
       card.innerHTML = `
         <svg class="vs-graph-rhombus-svg" viewBox="0 0 224 224" aria-hidden="true">
           <polygon class="vs-graph-rhombus-poly" points="112,4 220,112 112,220 4,112" />
         </svg>
         <div class="vs-graph-rhombus-inner">
+          ${rhombusOverviewIcon}
           <span class="vs-graph-rhombus-badge">${badgeLabel}</span>
           <p class="vs-graph-rhombus-title">${escapeHtml(node.title)}</p>
           <p class="vs-graph-rhombus-cond">${escapeHtml(condPreview)}</p>
@@ -5012,6 +5399,27 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       titleEl.addEventListener('mouseleave', () => hideTooltip())
     }
 
+    const onOverviewCardHover = (e: MouseEvent) => {
+      if (!overlayEl?.classList.contains('vs-graph-overview-mode')) return
+      const sub = node.isElseBlock
+        ? 'Else fallback'
+        : node.type === 'ifBlock'
+          ? (node.statement || node.condition || 'IF Condition')
+          : node.type === 'break'
+            ? 'Stops flow (Break)'
+            : node.type === 'delay'
+              ? 'Delay'
+              : undefined
+      showTooltip(e.clientX, e.clientY - 10, node.title, sub)
+    }
+    card.addEventListener('mouseenter', onOverviewCardHover)
+    card.addEventListener('mousemove', onOverviewCardHover)
+    card.addEventListener('mouseleave', () => {
+      if (overlayEl?.classList.contains('vs-graph-overview-mode')) {
+        hideTooltip()
+      }
+    })
+
     const condEl = card.querySelector<HTMLElement>('.vs-graph-rhombus-cond')
     if (condEl) {
       condEl.removeAttribute('title')
@@ -5082,7 +5490,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       if (target?.closest('.vs-graph-row, .vs-graph-nested-row')) {
         return
       }
-      if (!lockedState) {
+      if (!lockedState && graphViewMode === 'debug') {
         highlightStepConnections(node)
       }
     }
@@ -5290,9 +5698,47 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       highlightConnectedCards(undefined, c.toSlug)
     }
 
-    const selfCard = overlayEl.querySelector(`.vs-graph-card[data-node-id="${node.id}"]`)
+    const selfCard = overlayEl.querySelector(`.vs-graph-card[data-node-id="${node.id}"]`) as HTMLElement | null
     selfCard?.classList.remove('card-connected-highlight', 'card-source-highlight', 'card-target-highlight')
     selfCard?.classList.add('card-step-hovered')
+
+    if (zoom < OVERVIEW_ZOOM_THRESHOLD && selfCard) {
+      overlayEl.classList.add('has-debug-hover')
+      svg.classList.add('has-active-connection')
+      const svgNS = 'http://www.w3.org/2000/svg'
+      const getCenter = (el: HTMLElement) => ({
+        x: (parseFloat(el.style.left) || 0) + (el.offsetWidth || 108) / 2,
+        y: (parseFloat(el.style.top) || 0) + (el.offsetHeight || 108) / 2,
+      })
+      const selfCenter = getCenter(selfCard)
+      const drawDebugCurve = (fromEl: HTMLElement, toEl: HTMLElement, kind: 'input' | 'output') => {
+        const a = getCenter(fromEl)
+        const b = getCenter(toEl)
+        const dx = b.x - a.x
+        const dy = b.y - a.y
+        const curveOffset = Math.max(40, Math.abs(dx) * 0.45)
+        const arcLift = Math.abs(dy) < 20 && Math.abs(dx) > 180 ? -45 : 0
+        const d = `M ${a.x} ${a.y} C ${a.x + curveOffset} ${a.y + arcLift}, ${b.x - curveOffset} ${b.y + arcLift}, ${b.x} ${b.y}`
+        const path = document.createElementNS(svgNS, 'path')
+        path.setAttribute('d', d)
+        path.setAttribute('class', `vs-graph-debug-overview-path ${kind}`)
+        svg.appendChild(path)
+      }
+      const seenIn = new Set<string>()
+      for (const c of inConns) {
+        if (seenIn.has(c.fromSlug)) continue
+        seenIn.add(c.fromSlug)
+        const fromCard = overlayEl.querySelector(`.vs-graph-card[data-node-id="${c.fromSlug}"]`) as HTMLElement | null
+        if (fromCard && fromCard !== selfCard) drawDebugCurve(fromCard, selfCard, 'input')
+      }
+      const seenOut = new Set<string>()
+      for (const c of outConns) {
+        if (seenOut.has(c.toSlug)) continue
+        seenOut.add(c.toSlug)
+        const toCard = overlayEl.querySelector(`.vs-graph-card[data-node-id="${c.toSlug}"]`) as HTMLElement | null
+        if (toCard && toCard !== selfCard) drawDebugCurve(selfCard, toCard, 'output')
+      }
+    }
   }
 
   function highlightActivePath(conn: FlowGraphConnection): void {
@@ -5436,6 +5882,206 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     }
   }
 
+  function renderOverviewFlowGuides(svg: SVGElement, transformLayer: HTMLElement): void {
+    const svgNS = 'http://www.w3.org/2000/svg'
+    const getBox = (el: HTMLElement) => {
+      const left = parseFloat(el.style.left) || 0
+      const top = parseFloat(el.style.top) || 0
+      const width = el.offsetWidth || 108
+      const height = el.offsetHeight || 108
+      const notRun = el.classList.contains('vs-graph-card-not-run')
+      const isBreak = el.classList.contains('vs-graph-card-break')
+      const isIfFalse = el.classList.contains('vs-if-res-false')
+      return {
+        left,
+        top,
+        width,
+        height,
+        right: left + width,
+        bottom: top + height,
+        cx: left + width / 2,
+        cy: top + height / 2,
+        notRun,
+        isBreak,
+        isIfFalse,
+      }
+    }
+
+    const drawGuide = (x1: number, y1: number, x2: number, y2: number, opts?: { notRun?: boolean; isBreak?: boolean }) => {
+      const path = document.createElementNS(svgNS, 'path')
+      const dx = Math.abs(x2 - x1)
+      const cOffset = Math.max(28, dx * 0.48)
+      const d = `M ${x1} ${y1} C ${x1 + cOffset} ${y1}, ${x2 - cOffset} ${y2}, ${x2} ${y2}`
+      path.setAttribute('d', d)
+      let cls = 'vs-graph-flow-guide'
+      if (opts?.notRun) cls += ' not-run'
+      else if (opts?.isBreak) cls += ' break-guide'
+      path.setAttribute('class', cls)
+      svg.appendChild(path)
+    }
+
+    // 1. Top-level stage-to-stage flow guide
+    const topCards = Array.from(
+      transformLayer.querySelectorAll<HTMLElement>('.vs-graph-card[data-col]:not([data-if-member]):not([data-independent="true"])')
+    )
+    const stageMap = new Map<number, { cards: HTMLElement[]; groups: HTMLElement[] }>()
+    for (const c of topCards) {
+      const col = parseInt(c.getAttribute('data-col') || '0', 10)
+      if (!stageMap.has(col)) stageMap.set(col, { cards: [], groups: [] })
+      stageMap.get(col)!.cards.push(c)
+    }
+    const topGroups = Array.from(transformLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group:not([data-parent-if-group])'))
+    for (const g of topGroups) {
+      const col = parseInt(g.getAttribute('data-if-stage-col') || '1', 10)
+      if (!stageMap.has(col)) stageMap.set(col, { cards: [], groups: [] })
+      stageMap.get(col)!.groups.push(g)
+    }
+
+    const sortedStages = Array.from(stageMap.keys()).sort((a, b) => a - b)
+    for (let i = 0; i < sortedStages.length - 1; i++) {
+      const curBucket = stageMap.get(sortedStages[i]!)!
+      const nextBucket = stageMap.get(sortedStages[i + 1]!)!
+
+      const outAnchors: Array<{ x: number; y: number; notRun: boolean }> = []
+      for (const c of curBucket.cards) {
+        const b = getBox(c)
+        if (!b.isBreak) outAnchors.push({ x: b.right, y: b.cy, notRun: b.notRun })
+      }
+      if (outAnchors.length === 0 && curBucket.groups.length > 0) {
+        for (const g of curBucket.groups) {
+          const gid = g.getAttribute('data-if-group') || ''
+          const gb = getBox(g)
+          const cond = gid
+            ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${gid}"][data-if-role="condition"]`)
+            : null
+          const condNotRun = cond ? (cond.classList.contains('vs-graph-card-not-run') || cond.classList.contains('vs-if-res-false')) : false
+          outAnchors.push({ x: gb.right, y: gb.cy, notRun: condNotRun })
+        }
+      }
+
+      const inAnchors: Array<{ x: number; y: number; notRun: boolean; isBreak: boolean }> = []
+      for (const c of nextBucket.cards) {
+        const b = getBox(c)
+        inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: b.isBreak })
+      }
+      for (const g of nextBucket.groups) {
+        const gid = g.getAttribute('data-if-group') || ''
+        const cond = gid
+          ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${gid}"][data-if-role="condition"]`)
+          : null
+        if (cond) {
+          const b = getBox(cond)
+          inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: false })
+        }
+      }
+
+      const primaryOut = outAnchors.find((a) => !a.notRun) || outAnchors[0]
+      if (primaryOut) {
+        for (const target of inAnchors) {
+          drawGuide(primaryOut.x, primaryOut.y, target.x, target.y, {
+            notRun: primaryOut.notRun || target.notRun,
+            isBreak: target.isBreak,
+          })
+        }
+      }
+    }
+
+    // 2. Inside every IF / ELSE group: condition rhombus -> branch steps -> break / nested IFs
+    const allGroups = Array.from(transformLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group'))
+    for (const groupEl of allGroups) {
+      const groupSlug = groupEl.getAttribute('data-if-group') || ''
+      if (!groupSlug) continue
+      const members = Array.from(transformLayer.querySelectorAll<HTMLElement>(`.vs-graph-card[data-if-member="${groupSlug}"]`))
+      const condCard = members.find((m) => m.getAttribute('data-if-role') === 'condition')
+      if (!condCard) continue
+      const condBox = getBox(condCard)
+      const branchStopped = condBox.notRun || condBox.isIfFalse
+
+      const indepCards = members.filter((m) => m.getAttribute('data-if-indep') === 'true')
+      const depCards = members.filter((m) => m.hasAttribute('data-rel-col'))
+      const childGroups = Array.from(transformLayer.querySelectorAll<HTMLElement>(`.vs-graph-if-group[data-parent-if-group="${groupSlug}"]`))
+
+      // Connect condition -> independent steps inside IF (chained or fanned)
+      if (indepCards.length > 0) {
+        const firstIndep = getBox(indepCards[0]!)
+        drawGuide(condBox.right, condBox.cy, firstIndep.left, firstIndep.cy, {
+          notRun: branchStopped || firstIndep.notRun,
+          isBreak: firstIndep.isBreak,
+        })
+        for (let k = 0; k < indepCards.length - 1; k++) {
+          const a = getBox(indepCards[k]!)
+          const b = getBox(indepCards[k + 1]!)
+          drawGuide(a.right, a.cy, b.left, b.cy, {
+            notRun: branchStopped || a.notRun || b.notRun,
+            isBreak: b.isBreak,
+          })
+        }
+      }
+
+      // Connect condition -> sub-stage 0 -> sub-stage 1 -> ...
+      const subStages = new Map<number, HTMLElement[]>()
+      const hasSubStages = childGroups.some((cg) => cg.hasAttribute('data-if-substage'))
+      for (const c of depCards) {
+        const ss = parseInt(c.getAttribute('data-rel-col') || '0', 10)
+        if (!subStages.has(ss)) subStages.set(ss, [])
+        subStages.get(ss)!.push(c)
+      }
+      if (hasSubStages) {
+        for (const cg of childGroups) {
+          const ss = parseInt(cg.getAttribute('data-if-substage') || '0', 10)
+          const cgid = cg.getAttribute('data-if-group') || ''
+          const childCond = cgid
+            ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${cgid}"][data-if-role="condition"]`)
+            : null
+          if (childCond) {
+            if (!subStages.has(ss)) subStages.set(ss, [])
+            subStages.get(ss)!.push(childCond)
+          }
+        }
+      }
+
+      const sortedSS = Array.from(subStages.keys()).sort((a, b) => a - b)
+      if (sortedSS.length > 0) {
+        const firstTargets = subStages.get(sortedSS[0]!)!
+        for (const t of firstTargets) {
+          const tb = getBox(t)
+          drawGuide(condBox.right, condBox.cy, tb.left, tb.cy, {
+            notRun: branchStopped || tb.notRun,
+            isBreak: tb.isBreak,
+          })
+        }
+        for (let sIdx = 0; sIdx < sortedSS.length - 1; sIdx++) {
+          const curItems = subStages.get(sortedSS[sIdx]!)!
+          const nextItems = subStages.get(sortedSS[sIdx + 1]!)!
+          const curPrimary = curItems.find((el) => !el.classList.contains('vs-graph-card-not-run') && !el.classList.contains('vs-graph-card-break')) || curItems[0]
+          if (!curPrimary) continue
+          const sb = getBox(curPrimary)
+          if (sb.isBreak) continue
+          for (const nt of nextItems) {
+            const tb = getBox(nt)
+            drawGuide(sb.right, sb.cy, tb.left, tb.cy, {
+              notRun: branchStopped || sb.notRun || tb.notRun,
+              isBreak: tb.isBreak,
+            })
+          }
+        }
+      } else if (!hasSubStages && childGroups.length > 0) {
+        for (const cg of childGroups) {
+          const cgid = cg.getAttribute('data-if-group') || ''
+          const childCond = cgid
+            ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${cgid}"][data-if-role="condition"]`)
+            : null
+          if (childCond) {
+            const tb = getBox(childCond)
+            drawGuide(condBox.right, condBox.cy, tb.left, tb.cy, {
+              notRun: branchStopped || tb.notRun,
+            })
+          }
+        }
+      }
+    }
+  }
+
   function renderConnections(): void {
     if (!currentGraphData || !overlayEl) return
     const svg = overlayEl.querySelector('#vs-graph-svg') as SVGElement | null
@@ -5443,6 +6089,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (!svg || !transformLayer) return
 
     svg.innerHTML = ''
+    if (zoom < OVERVIEW_ZOOM_THRESHOLD) {
+      renderOverviewFlowGuides(svg, transformLayer)
+      return
+    }
     const layerRect = transformLayer.getBoundingClientRect()
     const allCards = Array.from(transformLayer.querySelectorAll<HTMLElement>('.vs-graph-card'))
 
@@ -5867,6 +6517,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (!overlayEl || lockedState) return
     const svg = overlayEl.querySelector('#vs-graph-svg')
     svg?.classList.remove('has-active-connection')
+    svg?.querySelectorAll('.vs-graph-debug-overview-path').forEach((p) => p.remove())
+    overlayEl.classList.remove('has-debug-hover')
     overlayEl.querySelectorAll('.vs-graph-path').forEach((p) => p.classList.remove('highlighted', 'highlighted-input', 'highlighted-output', 'pulse-anim', 'locked', 'locked-input', 'locked-output'))
     overlayEl.querySelectorAll('.vs-graph-row, .vs-graph-nested-row').forEach((r) => r.classList.remove('highlighted', 'highlighted-source'))
     overlayEl.querySelectorAll('.vs-graph-port-dot').forEach((d) => d.classList.remove('highlighted'))
