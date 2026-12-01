@@ -2100,24 +2100,39 @@ body.dark .vs-graph-status-chip.not-run,
 /* If-condition group container (for organized non-delay graph, multi-level nested) */
 .vs-graph-if-group {
   --vs-if-accent: #d97706;
-  --vs-if-border: rgba(217, 119, 6, 0.45);
-  --vs-if-bg: rgba(245, 158, 11, 0.04);
-  --vs-if-glow: rgba(245, 158, 11, 0.28);
+  --vs-if-border: rgba(217, 119, 6, 0.52);
+  --vs-if-bg: rgba(245, 158, 11, 0.06);
+  --vs-if-glow: rgba(245, 158, 11, 0.3);
   position: absolute;
-  border: 1.5px dashed var(--vs-if-border);
-  background: var(--vs-if-bg);
+  border: 1.5px dashed color-mix(in srgb, var(--vs-if-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--vs-if-accent) 6%, transparent);
   border-radius: 14px;
   z-index: 1;
   pointer-events: none;
   transition: box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
 }
 
+.vs-theme-dark .vs-graph-if-group,
+html.dark .vs-graph-if-group,
+body.dark .vs-graph-if-group,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-if-group {
+  border-color: color-mix(in srgb, var(--vs-if-accent) 68%, transparent);
+  background: color-mix(in srgb, var(--vs-if-accent) 12%, transparent);
+}
+
 .vs-graph-if-group.vs-if-group-hovered {
   border-style: solid;
   border-width: 2px;
   border-color: var(--vs-if-accent);
-  background: color-mix(in srgb, var(--vs-if-accent) 9%, transparent);
+  background: color-mix(in srgb, var(--vs-if-accent) 11%, transparent);
   box-shadow: 0 0 0 3px var(--vs-if-glow), 0 8px 28px var(--vs-if-glow);
+}
+
+.vs-theme-dark .vs-graph-if-group.vs-if-group-hovered,
+html.dark .vs-graph-if-group.vs-if-group-hovered,
+body.dark .vs-graph-if-group.vs-if-group-hovered,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-if-group.vs-if-group-hovered {
+  background: color-mix(in srgb, var(--vs-if-accent) 18%, transparent);
 }
 
 .vs-graph-if-group.vs-if-color-0 {

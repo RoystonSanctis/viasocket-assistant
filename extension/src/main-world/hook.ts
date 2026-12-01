@@ -1158,6 +1158,12 @@ function install(): void {
           }
         }
 
+        // Whole-step response reference without sub-field (e.g. context.res.response_data or context?.res?.['response_data'])
+        const wholeStepMatch = /^(?:context(?:\.|\?\.)?)?(?:res|steps)(?:\.|\?\.|(?:\?\.)?\[["'])([a-zA-Z0-9_-]+)(?:["']\])?$/.exec(expr)
+        if (wholeStepMatch && wholeStepMatch[1]) {
+          return { sourceSlug: wholeStepMatch[1], sourceField: 'output' }
+        }
+
         return null
       }
 
