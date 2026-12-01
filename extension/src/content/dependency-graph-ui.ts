@@ -4929,15 +4929,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const keyEl = document.createElement('div')
     keyEl.className = `vs-graph-row-key ${isIndex ? 'vs-row-index' : ''} ${isValueAbsent ? 'vs-key-absent' : ''}`.trim()
     keyEl.textContent = fullKeyText
-    keyEl.setAttribute('title', fullKeyText)
-    const onKeyHover = (e: MouseEvent) => {
-      if (keyEl.scrollWidth > keyEl.clientWidth + 1) {
-        showTooltip(e.clientX, e.clientY - 10, fullKeyText)
-      }
-    }
-    keyEl.addEventListener('mouseenter', onKeyHover)
-    keyEl.addEventListener('mousemove', onKeyHover)
-    keyEl.addEventListener('mouseleave', () => hideTooltip())
 
     // Colon
     const colonEl = document.createElement('div')
