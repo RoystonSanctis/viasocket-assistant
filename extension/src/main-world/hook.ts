@@ -1127,7 +1127,7 @@ function install(): void {
           expr = expr.slice(2, -1).trim()
         }
 
-        // Trigger reference: context.req.body.xyz, context?.req?.body?.['xyz'], or req.body['xyz']
+        // Trigger reference: context.req.body.xyz, context?.req?.body?.['xyz'], or context.req.body?.entry?.[0]?.field
         if (expr.includes('req.body') || expr.includes('req.') || /req(?:\.|\?\.|\[)/.test(expr)) {
           const field = expr
             .replace(/\?\.\[/g, '[')
@@ -1137,7 +1137,7 @@ function install(): void {
             .replace(/^\.+/, '')
             .replace(/[\?\}].*$/, '')
             .trim()
-          if (field) {
+          if (field && !field.includes('\n') && !field.includes('`')) {
             return { sourceSlug: 'trigger', sourceField: field }
           }
         }
@@ -1263,7 +1263,8 @@ function install(): void {
       }
 
       for (const f of triggerFields) {
-        const val = reqBody[f] ?? evalExpr(`context.req.body['${f.replace(/'/g, "\\'")}']`)
+        const safePathExpr = `context?.req?.body?.${f.replace(/\./g, '?.').replace(/\[/g, '?.[')}`
+        const val = reqBody[f] ?? evalExpr(safePathExpr)
         const usedBy = Array.from(triggerUsedByMap.get(f) || [])
         if (usedBy.length === 0 && (val === '' || val === null || val === undefined)) {
           continue
@@ -1471,7 +1472,7 @@ function install(): void {
           const condStr = typeof block.condition === 'string' ? block.condition : ''
           if (condStr) {
             const matches = condStr.matchAll(
-              /context(?:\?\.|\.)(?:req(?:(?:\?\.|\.)body)?|res(?:(?:\?\.|\.)[a-zA-Z0-9_-]+|(?:\?\.)?\[["'][a-zA-Z0-9_-]+["']\])|steps(?:(?:\?\.|\.)[a-zA-Z0-9_-]+|(?:\?\.)?\[["'][a-zA-Z0-9_-]+["']\]))(?:(?:\?\.|\.)[a-zA-Z0-9_$-]+|(?:\?\.)?\[["'][^"'\]]+["']\])*/g
+              /context(?:\?\.|\.)(?:req(?:(?:\?\.|\.)body)?|res(?:(?:\?\.|\.)[a-zA-Z0-9_-]+|(?:\?\.)?\[["'][a-zA-Z0-9_-]+["']\])|steps(?:(?:\?\.|\.)[a-zA-Z0-9_-]+|(?:\?\.)?\[["'][a-zA-Z0-9_-]+["']\]))(?:(?:\?\.|\.)[a-zA-Z0-9_$-]+|(?:\?\.)?\[(?:["'][^"'\]]+["']|\d+)\])*/g
             )
             for (const m of matches) {
               const after = condStr.slice((m.index ?? 0) + m[0].length)
@@ -1764,6 +1765,17 @@ function install(): void {
           const branchSourceSlug =
             (childNode.type === 'break' || hasDelay) && prevActiveInBranch ? prevActiveInBranch : parentSlug
           const branchSourceNode = stepNodes.find((n) => n.slugName === branchSourceSlug) || parentNode
+
+          if (childNode.type === 'break' && isLogView) {
+            const breakReached =
+              branchSourceSlug === parentSlug
+                ? parentNode.hasRun !== false && parentNode.conditionResult === true
+                : branchSourceNode.hasRun !== false
+            if (breakReached) {
+              childNode.hasRun = true
+              childNode.notInLog = false
+            }
+          }
 
           if (!childNode.upstreamSlugs.includes(branchSourceSlug)) {
             childNode.upstreamSlugs.push(branchSourceSlug)

@@ -1007,37 +1007,84 @@ body[data-theme="dark"] .vs-graph-path.not-run,
   margin: 0;
 }
 
-/* Break Node Denotation */
+/* Break Node Denotation (Circular & Bright Red) */
 .vs-graph-card-break {
-  width: 220px !important;
-  border: 1.5px solid rgba(248, 113, 113, 0.6) !important;
-  border-radius: 999px !important;
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), var(--vs-g-card-bg, rgb(21, 27, 35))) !important;
+  width: 148px !important;
+  height: 148px !important;
+  min-width: 148px !important;
+  max-width: 148px !important;
+  border-radius: 50% !important;
+  border: 2.5px solid #ef4444 !important;
+  background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.16)) !important;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.38), 0 4px 16px rgba(239, 68, 68, 0.22) !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 12px !important;
+  gap: 3px;
 }
 
-.vs-graph-card-break .vs-graph-card-header {
-  border-bottom: none !important;
-  border-radius: 999px !important;
-  padding: 10px 14px !important;
+.vs-theme-light .vs-graph-card-break,
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-break {
+  background: radial-gradient(circle at 35% 30%, #fee2e2, #fecaca) !important;
+  border-color: #dc2626 !important;
+  box-shadow: 0 0 22px rgba(220, 38, 38, 0.32), 0 4px 14px rgba(220, 38, 38, 0.2) !important;
+}
+
+.vs-graph-card-break.vs-graph-card-not-run {
+  border: 1.5px dashed #94a3b8 !important;
+  background: #f1f5f9 !important;
+  box-shadow: none !important;
+}
+
+.vs-theme-dark .vs-graph-card-break.vs-graph-card-not-run,
+html.dark .vs-graph-card-break.vs-graph-card-not-run,
+body.dark .vs-graph-card-break.vs-graph-card-not-run,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-break.vs-graph-card-not-run {
+  border-color: rgba(148, 163, 184, 0.35) !important;
+  background: #161b22 !important;
+  box-shadow: none !important;
+}
+
+.vs-graph-card-break .vs-graph-circle-title {
+  max-width: 112px;
+  color: #fecaca;
+}
+
+.vs-theme-light .vs-graph-card-break .vs-graph-circle-title,
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-break .vs-graph-circle-title {
+  color: #7f1d1d;
+}
+
+.vs-graph-card-break.vs-graph-card-not-run .vs-graph-circle-title {
+  color: var(--vs-g-text-primary, #64748b);
 }
 
 .vs-graph-break-badge {
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: rgba(239, 68, 68, 0.16);
-  color: #fca5a5;
-  border: 1px solid rgba(239, 68, 68, 0.35);
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  border: 1px solid #f87171;
 }
 
 .vs-theme-light .vs-graph-break-badge,
 #vs-dependency-graph-overlay.vs-theme-light .vs-graph-break-badge {
-  background: rgba(239, 68, 68, 0.1);
-  color: #dc2626;
-  border-color: rgba(220, 38, 38, 0.3);
+  background: #dc2626;
+  color: #ffffff;
+  border-color: #b91c1c;
+}
+
+.vs-graph-card-break.vs-graph-card-not-run .vs-graph-break-badge {
+  background: rgba(148, 163, 184, 0.2);
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.35);
 }
 
 .vs-graph-sample-badge {
@@ -1301,7 +1348,7 @@ body.dark .vs-graph-card[data-status="active"],
 }
 
 /* Card Not-Run / Greyout Styling */
-.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
+.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   border: 1px dashed #d1d5db !important;
   background-color: #f9fafb !important;
 }
@@ -1386,16 +1433,16 @@ body.dark .vs-graph-status-chip.if-false,
   filter: grayscale(0.2) !important;
 }
 
-.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
+.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   background-color: #f9fafb !important;
   border: 1px dashed #cbd5e1 !important;
 }
 
-.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
-html.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
-body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
-#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
+.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
+html.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
+body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   background-color: #161b22 !important;
   border: 1px dashed rgba(255, 255, 255, 0.18) !important;
   opacity: 0.55 !important;
@@ -3789,7 +3836,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         const isRhombus = node.type === 'ifBlock' || node.type === 'if'
         const isCircle = node.type === 'delay'
         const isBreak = node.type === 'break'
-        const nodeWidth = isRhombus ? 224 : isCircle ? 164 : isBreak ? 220 : 360
+        const nodeWidth = isRhombus ? 224 : isCircle ? 164 : isBreak ? 148 : 360
         const xOffset = Math.max(0, (360 - nodeWidth) / 2)
         card.style.left = `${colX + xOffset}px`
         card.style.top = `${currentY}px`
@@ -3802,7 +3849,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           : isCircle
             ? 164
             : isBreak
-              ? 64
+              ? 148
               : Math.max(90, 48 + inHeight + outHeight)
         currentY += estimatedHeight + CARD_GAP_Y
       }
@@ -4906,25 +4953,17 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       `
     } else if (isBreakNode) {
       card.classList.add('vs-graph-card-break')
-      const breakLabel = node.breakMode ? `Stops flow (${node.breakMode})` : 'Stops workflow branch'
+      const breakLabel = node.breakMode ? `Stops flow (${node.breakMode})` : 'Stops flow'
       card.innerHTML = `
-        <div class="vs-graph-card-header">
-          <div class="vs-graph-card-avatar" style="background:rgba(239,68,68,0.15);display:flex;align-items:center;justify-content:center;">
-            <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:#f87171;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8 0-1.85.63-3.55 1.69-4.9L16.9 18.31C15.55 19.37 13.85 20 12 20zm6.31-3.1L7.1 5.69C8.45 4.63 10.15 4 12 4c4.42 0 8 3.58 8 8 0 1.85-.63 3.55-1.69 4.9z"/></svg>
-          </div>
-          <div class="vs-graph-card-title-box">
-            <div class="vs-graph-card-title-row">
-              <p class="vs-graph-card-title" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</p>
-              <span class="vs-graph-break-badge">Break</span>
-              ${statusChipHtml}
-            </div>
-            <p class="vs-graph-card-url" title="${escapeHtml(breakLabel)}">${escapeHtml(breakLabel)}</p>
-          </div>
-          <div class="vs-graph-card-actions">
-            <button class="vs-graph-edit-btn" aria-label="Edit step" type="button">
-              <svg class="MuiSvgIcon-root" viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
-            </button>
-          </div>
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:#ef4444;"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8 0-1.85.63-3.55 1.69-4.9L16.9 18.31C15.55 19.37 13.85 20 12 20zm6.31-3.1L7.1 5.69C8.45 4.63 10.15 4 12 4c4.42 0 8 3.58 8 8 0 1.85-.63 3.55-1.69 4.9z"/></svg>
+        <span class="vs-graph-break-badge">Break</span>
+        <p class="vs-graph-circle-title" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</p>
+        <p class="vs-graph-circle-sub">${escapeHtml(breakLabel)}</p>
+        ${statusChipHtml}
+        <div class="vs-graph-rhombus-actions">
+          <button class="vs-graph-edit-btn" aria-label="Edit step" type="button">
+            <svg class="MuiSvgIcon-root" viewBox="0 0 24 24" style="width:14px;height:14px;fill:currentColor;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34a.9959.9959 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path></svg>
+          </button>
         </div>
       `
     } else {
@@ -5428,12 +5467,14 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const calculatedConns: CalculatedConnection[] = []
 
     for (const conn of currentGraphData.connections) {
-      let fromEl = (transformLayer.querySelector(`.port-out[data-port-id="${conn.fromPortId}"]`) ||
-        transformLayer.querySelector(`.vs-graph-row[data-port-id="${conn.fromPortId}"]`) ||
-        transformLayer.querySelector(`.vs-graph-nested-row[data-port-id="${conn.fromPortId}"]`)) as HTMLElement | null
-      let toEl = (transformLayer.querySelector(`.port-in[data-port-id="${conn.toPortId}"]`) ||
-        transformLayer.querySelector(`.vs-graph-row[data-port-id="${conn.toPortId}"]`) ||
-        transformLayer.querySelector(`.vs-graph-nested-row[data-port-id="${conn.toPortId}"]`)) as HTMLElement | null
+      const escFromPort = window.CSS.escape(conn.fromPortId)
+      const escToPort = window.CSS.escape(conn.toPortId)
+      let fromEl = (transformLayer.querySelector(`.port-out[data-port-id="${escFromPort}"]`) ||
+        transformLayer.querySelector(`.vs-graph-row[data-port-id="${escFromPort}"]`) ||
+        transformLayer.querySelector(`.vs-graph-nested-row[data-port-id="${escFromPort}"]`)) as HTMLElement | null
+      let toEl = (transformLayer.querySelector(`.port-in[data-port-id="${escToPort}"]`) ||
+        transformLayer.querySelector(`.vs-graph-row[data-port-id="${escToPort}"]`) ||
+        transformLayer.querySelector(`.vs-graph-nested-row[data-port-id="${escToPort}"]`)) as HTMLElement | null
 
       if (!fromEl && conn.fromSlug) {
         fromEl = transformLayer.querySelector(`.vs-graph-card[data-node-id="${conn.fromSlug}"]`) as HTMLElement | null
@@ -5790,12 +5831,14 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       if ((type === 'output' && fromPort === portId) || (type === 'input' && toPort === portId)) {
         p.classList.add('highlighted', 'pulse-anim')
         if (fromPort) {
-          const fromRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${fromPort}"], .vs-graph-nested-row[data-port-id="${fromPort}"]`)
+          const escFrom = window.CSS.escape(fromPort)
+          const fromRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${escFrom}"], .vs-graph-nested-row[data-port-id="${escFrom}"]`)
           fromRow?.classList.add('highlighted-source')
           fromRow?.querySelector('.port-out')?.classList.add('highlighted')
         }
         if (toPort) {
-          const toRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${toPort}"], .vs-graph-nested-row[data-port-id="${toPort}"]`)
+          const escTo = window.CSS.escape(toPort)
+          const toRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${escTo}"], .vs-graph-nested-row[data-port-id="${escTo}"]`)
           toRow?.classList.add('highlighted')
           toRow?.querySelector('.port-in')?.classList.add('highlighted')
         }
@@ -5809,11 +5852,13 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   function highlightConnectedPorts(fromPortId: string, toPortId: string): void {
     if (!overlayEl) return
-    const fromRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${fromPortId}"], .vs-graph-nested-row[data-port-id="${fromPortId}"]`)
+    const escFrom = window.CSS.escape(fromPortId)
+    const escTo = window.CSS.escape(toPortId)
+    const fromRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${escFrom}"], .vs-graph-nested-row[data-port-id="${escFrom}"]`)
     fromRow?.classList.add('highlighted-source')
     fromRow?.querySelector('.port-out')?.classList.add('highlighted')
 
-    const toRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${toPortId}"], .vs-graph-nested-row[data-port-id="${toPortId}"]`)
+    const toRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${escTo}"], .vs-graph-nested-row[data-port-id="${escTo}"]`)
     toRow?.classList.add('highlighted')
     toRow?.querySelector('.port-in')?.classList.add('highlighted')
   }
