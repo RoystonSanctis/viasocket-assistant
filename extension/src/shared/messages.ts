@@ -211,6 +211,9 @@ export interface FlowGraphNode {
   breakMode?: string
   isSampleOutput?: boolean
   parentIfSlug?: string
+  stageIndex?: number
+  subStageIndex?: number
+  flowOrderIndex?: number
 }
 
 export interface FlowGraphConnection {

@@ -3530,13 +3530,15 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const topDependentSteps = useGroupedIfLayout
       ? dependentSteps.filter((s) => !s.parentIfSlug && !ifOwnerSlugs.has(s.slugName))
       : dependentSteps
-    const topIndependentSteps = useGroupedIfLayout
-      ? independentSteps.filter((s) => !s.parentIfSlug && !ifOwnerSlugs.has(s.slugName))
-      : independentSteps
+    const topIndependentSteps = (
+      useGroupedIfLayout
+        ? independentSteps.filter((s) => !s.parentIfSlug && !ifOwnerSlugs.has(s.slugName))
+        : independentSteps
+    ).slice().sort((a, b) => (a.flowOrderIndex ?? 9999) - (b.flowOrderIndex ?? 9999))
 
     let maxTopDepth = 0
     for (const step of topDependentSteps) {
-      const col = Math.max(1, step.depth)
+      const col = !hasSequentialFlow && step.stageIndex !== undefined ? step.stageIndex : Math.max(1, step.depth)
       maxTopDepth = Math.max(maxTopDepth, col)
       const list = columns.get(col) || []
       list.push(step)
@@ -3612,6 +3614,13 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         groupEl.className = `vs-graph-if-group vs-if-color-${colorIdx}`
         groupEl.setAttribute('data-if-group', groupSlug)
         groupEl.setAttribute('data-if-level', String(level))
+        if (level === 0) {
+          const stageCol = ifNode.stageIndex ?? (maxTopDepth + 1)
+          groupEl.setAttribute('data-if-stage-col', String(stageCol))
+        }
+        if (ifNode.subStageIndex !== undefined) {
+          groupEl.setAttribute('data-if-substage', String(ifNode.subStageIndex))
+        }
         if (parentGroupSlug) {
           groupEl.setAttribute('data-parent-if-group', parentGroupSlug)
         }
@@ -3651,7 +3660,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           const minChildDepth = Math.min(...innerDependent.map((c) => c.depth))
           const relCols = new Map<number, FlowGraphNode[]>()
           for (const c of innerDependent) {
-            const rel = Math.max(0, c.depth - minChildDepth)
+            const rel = c.subStageIndex !== undefined ? c.subStageIndex : Math.max(0, c.depth - minChildDepth)
             const list = relCols.get(rel) || []
             list.push(c)
             relCols.set(rel, list)
@@ -3789,14 +3798,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       depStartY = indepSectionY + laneHeight + arcClearance
     }
 
-    for (const [, colCards] of colCardsMap.entries()) {
-      let currentY = depStartY
-      for (const card of colCards) {
-        card.style.top = `${currentY}px`
-        currentY += card.offsetHeight + 32
-      }
-    }
-
     const topIfGroups = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group:not([data-parent-if-group])'))
     if (topIfGroups.length > 0) {
       const reflowIfGroupRecursive = (groupEl: HTMLElement, gx: number, gy: number): { width: number; height: number } => {
@@ -3820,51 +3821,102 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           groupMaxRight = Math.max(groupMaxRight, gx + 28 + condCard.offsetWidth)
         }
 
+        const innerStartX = gx + 28 + 224 + 80
         // Place Independent Steps ABOVE Dependent Steps inside the if-group
         let depInnerTop = innerTop
         const subLabel = nodesLayer.querySelector<HTMLElement>(`.vs-graph-if-sublabel[data-if-sublabel="${groupSlug}"]`)
         if (indepCards.length > 0) {
           const indepLabelTop = innerTop
-          if (subLabel) subLabel.style.top = `${indepLabelTop}px`
+          if (subLabel) {
+            subLabel.style.left = `${innerStartX}px`
+            subLabel.style.top = `${indepLabelTop}px`
+          }
           const indepCardTop = indepLabelTop + 20
           let indepMaxBottom = indepCardTop
+          let ix = innerStartX
           for (const c of indepCards) {
+            c.style.left = `${ix}px`
             c.style.top = `${indepCardTop}px`
+            ix += (c.offsetWidth || 360) + 28
             indepMaxBottom = Math.max(indepMaxBottom, indepCardTop + c.offsetHeight)
             groupMaxBottom = Math.max(groupMaxBottom, indepCardTop + c.offsetHeight)
-            groupMaxRight = Math.max(groupMaxRight, (parseFloat(c.style.left) || 0) + c.offsetWidth)
+            groupMaxRight = Math.max(groupMaxRight, ix - 28)
           }
           depInnerTop = indepMaxBottom + 24
         }
 
-        const relColMap = new Map<number, HTMLElement[]>()
-        for (const c of depCards) {
-          const rc = parseInt(c.getAttribute('data-rel-col') || '0', 10)
-          if (!relColMap.has(rc)) relColMap.set(rc, [])
-          relColMap.get(rc)!.push(c)
-        }
-        let depMaxBottom = depInnerTop
-        for (const [, list] of relColMap.entries()) {
-          let cy = depInnerTop
-          for (const c of list) {
-            c.style.top = `${cy}px`
-            cy += c.offsetHeight + 24
-            groupMaxRight = Math.max(groupMaxRight, (parseFloat(c.style.left) || 0) + c.offsetWidth)
+        // Lay out inner dependent cards and nested if-groups left-to-right by sub-stage
+        const hasSubStages = childGroups.some((cg) => cg.hasAttribute('data-if-substage'))
+        if (hasSubStages) {
+          const subStageMap = new Map<number, { cards: HTMLElement[]; groups: HTMLElement[] }>()
+          for (const c of depCards) {
+            const ss = parseInt(c.getAttribute('data-rel-col') || '0', 10)
+            if (!subStageMap.has(ss)) subStageMap.set(ss, { cards: [], groups: [] })
+            subStageMap.get(ss)!.cards.push(c)
           }
-          depMaxBottom = Math.max(depMaxBottom, cy - 24)
-        }
-        if (depCards.length > 0) {
-          groupMaxBottom = Math.max(groupMaxBottom, depMaxBottom)
-        }
-
-        if (childGroups.length > 0) {
-          const innerStartX = gx + 28 + 224 + 80
-          let childGroupY = depCards.length > 0 || indepCards.length > 0 ? groupMaxBottom + 28 : innerTop
           for (const cg of childGroups) {
-            const cgSize = reflowIfGroupRecursive(cg, innerStartX, childGroupY)
-            groupMaxBottom = Math.max(groupMaxBottom, childGroupY + cgSize.height)
-            groupMaxRight = Math.max(groupMaxRight, innerStartX + cgSize.width)
-            childGroupY += cgSize.height + 24
+            const ss = parseInt(cg.getAttribute('data-if-substage') || '0', 10)
+            if (!subStageMap.has(ss)) subStageMap.set(ss, { cards: [], groups: [] })
+            subStageMap.get(ss)!.groups.push(cg)
+          }
+          const sortedSS = Array.from(subStageMap.keys()).sort((a, b) => a - b)
+          let subX = innerStartX
+          for (const ss of sortedSS) {
+            const bucket = subStageMap.get(ss)!
+            let sy = depInnerTop
+            let subMaxRight = subX
+            for (const c of bucket.cards) {
+              c.style.left = `${subX}px`
+              c.style.top = `${sy}px`
+              sy += c.offsetHeight + 24
+              subMaxRight = Math.max(subMaxRight, subX + c.offsetWidth)
+              groupMaxBottom = Math.max(groupMaxBottom, sy - 24)
+            }
+            for (const cg of bucket.groups) {
+              const cgSize = reflowIfGroupRecursive(cg, subX, sy)
+              sy += cgSize.height + 24
+              subMaxRight = Math.max(subMaxRight, subX + cgSize.width)
+              groupMaxBottom = Math.max(groupMaxBottom, sy - 24)
+            }
+            groupMaxRight = Math.max(groupMaxRight, subMaxRight)
+            subX = subMaxRight + 56
+          }
+        } else {
+          const relColMap = new Map<number, HTMLElement[]>()
+          for (const c of depCards) {
+            const rc = parseInt(c.getAttribute('data-rel-col') || '0', 10)
+            if (!relColMap.has(rc)) relColMap.set(rc, [])
+            relColMap.get(rc)!.push(c)
+          }
+          let depMaxBottom = depInnerTop
+          const sortedRC = Array.from(relColMap.keys()).sort((a, b) => a - b)
+          let subX = innerStartX
+          for (const rc of sortedRC) {
+            const list = relColMap.get(rc)!
+            let cy = depInnerTop
+            let colRight = subX
+            for (const c of list) {
+              c.style.left = `${subX}px`
+              c.style.top = `${cy}px`
+              cy += c.offsetHeight + 24
+              colRight = Math.max(colRight, subX + c.offsetWidth)
+            }
+            depMaxBottom = Math.max(depMaxBottom, cy - 24)
+            groupMaxRight = Math.max(groupMaxRight, colRight)
+            subX = colRight + 56
+          }
+          if (depCards.length > 0) {
+            groupMaxBottom = Math.max(groupMaxBottom, depMaxBottom)
+          }
+
+          if (childGroups.length > 0) {
+            let childGroupY = depCards.length > 0 || indepCards.length > 0 ? groupMaxBottom + 28 : innerTop
+            for (const cg of childGroups) {
+              const cgSize = reflowIfGroupRecursive(cg, innerStartX, childGroupY)
+              groupMaxBottom = Math.max(groupMaxBottom, childGroupY + cgSize.height)
+              groupMaxRight = Math.max(groupMaxRight, innerStartX + cgSize.width)
+              childGroupY += cgSize.height + 24
+            }
           }
         }
 
@@ -3875,11 +3927,46 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         return { width: groupWidth, height: groupHeight }
       }
 
-      let groupY = depStartY
-      for (const groupEl of topIfGroups) {
-        const gx = parseFloat(groupEl.style.left) || 0
-        const size = reflowIfGroupRecursive(groupEl, gx, groupY)
-        groupY += size.height + 36
+      // Position all stage columns left-to-right dynamically so wide if-groups and regular steps never overlap
+      const stageColSet = new Set<number>()
+      for (const col of colCardsMap.keys()) stageColSet.add(col)
+      for (const g of topIfGroups) {
+        stageColSet.add(parseInt(g.getAttribute('data-if-stage-col') || '1', 10))
+      }
+      const sortedStageCols = Array.from(stageColSet).sort((a, b) => a - b)
+      let currentX = 60
+
+      for (const stageCol of sortedStageCols) {
+        const colCards = colCardsMap.get(stageCol) || []
+        const colGroups = topIfGroups.filter((g) => parseInt(g.getAttribute('data-if-stage-col') || '1', 10) === stageCol)
+
+        let colY = depStartY
+        let colMaxRight = currentX + 360
+
+        for (const card of colCards) {
+          const w = card.offsetWidth || 360
+          const xOff = Math.max(0, (360 - w) / 2)
+          card.style.left = `${currentX + xOff}px`
+          card.style.top = `${colY}px`
+          colY += card.offsetHeight + 32
+          colMaxRight = Math.max(colMaxRight, currentX + xOff + w)
+        }
+
+        for (const groupEl of colGroups) {
+          const size = reflowIfGroupRecursive(groupEl, currentX, colY)
+          colY += size.height + 36
+          colMaxRight = Math.max(colMaxRight, currentX + size.width)
+        }
+
+        currentX = colMaxRight + 90
+      }
+    } else {
+      for (const [, colCards] of colCardsMap.entries()) {
+        let currentY = depStartY
+        for (const card of colCards) {
+          card.style.top = `${currentY}px`
+          currentY += card.offsetHeight + 32
+        }
       }
     }
 

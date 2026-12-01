@@ -1799,7 +1799,77 @@ function install(): void {
         if (directParent) {
           node.parentIfSlug = directParent
         }
+        const orderIdx = stepOrder.indexOf(node.slugName)
+        if (orderIdx >= 0) {
+          node.flowOrderIndex = orderIdx
+        }
       }
+
+      // Assign left-to-right stageIndex from flowJson.order.root (top-to-bottom in Flow -> left-to-right in Graph)
+      // and subStageIndex within each ifBlock so multi-stage if conditions align with their flow position.
+      const assignStageIndices = () => {
+        const rootList = Array.isArray(orderMap.root) ? (orderMap.root as unknown[]) : []
+        if (rootList.length === 0) return
+
+        const nodeBySlug = new Map(stepNodes.map((n) => [n.slugName, n]))
+        const markSubtreeStage = (slug: string, stageIdx: number, visited = new Set<string>()) => {
+          if (visited.has(slug)) return
+          visited.add(slug)
+          const n = nodeBySlug.get(slug)
+          if (n) n.stageIndex = stageIdx
+          const children = orderMap[slug]
+          if (Array.isArray(children)) {
+            for (const c of children) {
+              if (typeof c === 'string' && c) markSubtreeStage(c, stageIdx, visited)
+            }
+          }
+        }
+
+        let stage = 1
+        for (const item of rootList) {
+          if (typeof item !== 'string' || !item || item === 'response') continue
+          const blk = obj(blocks[item])
+          const bType = typeof blk.type === 'string' ? blk.type : ''
+          if (bType === 'comment') continue
+          const hasAnyNode =
+            nodeBySlug.has(item) ||
+            (bType === 'ifGroup' &&
+              Array.isArray(orderMap[item]) &&
+              (orderMap[item] as unknown[]).some((c) => typeof c === 'string' && nodeBySlug.has(c)))
+          if (!hasAnyNode) continue
+          markSubtreeStage(item, stage)
+          stage++
+        }
+
+        // Assign subStageIndex inside each ifBlock from orderMap[ifSlug]
+        for (const [parentSlug, childList] of Object.entries(orderMap)) {
+          const pBlk = obj(blocks[parentSlug])
+          const pType = typeof pBlk.type === 'string' ? pBlk.type : ''
+          if ((pType !== 'ifBlock' && pType !== 'if') || !Array.isArray(childList)) continue
+
+          let subStage = 0
+          for (const item of childList) {
+            if (typeof item !== 'string' || !item) continue
+            const cBlk = obj(blocks[item])
+            const cType = typeof cBlk.type === 'string' ? cBlk.type : ''
+            if (cType === 'comment') continue
+            if (cType === 'ifGroup' && Array.isArray(orderMap[item])) {
+              let anyChild = false
+              for (const sub of orderMap[item] as unknown[]) {
+                if (typeof sub === 'string' && nodeBySlug.has(sub)) {
+                  nodeBySlug.get(sub)!.subStageIndex = subStage
+                  anyChild = true
+                }
+              }
+              if (anyChild) subStage++
+            } else if (nodeBySlug.has(item)) {
+              nodeBySlug.get(item)!.subStageIndex = subStage
+              subStage++
+            }
+          }
+        }
+      }
+      assignStageIndices()
 
       if (hasDelay) {
         // When a delay is present, top-level root steps execute sequentially horizontally,
