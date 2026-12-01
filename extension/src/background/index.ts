@@ -393,9 +393,6 @@ async function injectIntoOpenTabs(): Promise<void> {
 }
 
 chrome.runtime.onInstalled.addListener((details) => {
-  if (details.reason === 'install') {
-    chrome.runtime.openOptionsPage().catch(warn('could not open settings'))
-  }
   if (details.reason === 'install' || details.reason === 'update') {
     injectIntoOpenTabs().catch(warn('could not start the assistant in open tabs'))
   }
