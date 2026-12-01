@@ -1686,7 +1686,7 @@ function install(): void {
           type: normalizedType,
           iconUrl,
           depth: 1,
-          isIndependent: upstreamSlugs.length === 0,
+          isIndependent: !isElseBlockNode && upstreamSlugs.length === 0,
           upstreamSlugs,
           inputs,
           outputs,
@@ -1883,9 +1883,19 @@ function install(): void {
           const pBlk = obj(blocks[parentSlug])
           const pType = typeof pBlk.type === 'string' ? pBlk.type : ''
           if (pType === 'ifGroup' && Array.isArray(childList)) {
+            const siblings: typeof stepNodes = []
             for (const item of childList) {
               if (typeof item === 'string' && nodeBySlug.has(item)) {
-                nodeBySlug.get(item)!.ifGroupId = parentSlug
+                const n = nodeBySlug.get(item)!
+                n.ifGroupId = parentSlug
+                if (n.isElseBlock) n.isIndependent = false
+                siblings.push(n)
+              }
+            }
+            const firstIf = siblings.find((s) => !s.isElseBlock && s.upstreamSlugs.length > 0)
+            for (const s of siblings) {
+              if (s.isElseBlock && s.upstreamSlugs.length === 0 && firstIf) {
+                s.upstreamSlugs = [...firstIf.upstreamSlugs]
               }
             }
             continue

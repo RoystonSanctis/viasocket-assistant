@@ -1953,6 +1953,24 @@ body.dark .vs-graph-status-chip.not-run,
   background-color: var(--vs-g-row-hover, rgba(88, 166, 255, 0.16));
 }
 
+.vs-graph-card:not(.vs-graph-card-not-run) .vs-graph-row-key.vs-key-absent {
+  color: #f87171 !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card:not(.vs-graph-card-not-run) .vs-graph-row-key.vs-key-absent {
+  color: #dc2626 !important;
+}
+
+.vs-graph-path.absent-value:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
+  stroke: #ef4444 !important;
+  opacity: 0.9 !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.absent-value:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
+  stroke: #dc2626 !important;
+  opacity: 0.9 !important;
+}
+
 .vs-graph-row-key {
   color: var(--vs-g-key, #79c0ff);
   font-weight: 500;
@@ -1963,7 +1981,25 @@ body.dark .vs-graph-status-chip.not-run,
   flex-shrink: 0;
 }
 
-.vs-graph-nested-row .vs-graph-row-key {
+.vs-graph-nested-row .vs-graph-card:not(.vs-graph-card-not-run) .vs-graph-row-key.vs-key-absent {
+  color: #f87171 !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card:not(.vs-graph-card-not-run) .vs-graph-row-key.vs-key-absent {
+  color: #dc2626 !important;
+}
+
+.vs-graph-path.absent-value:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
+  stroke: #ef4444 !important;
+  opacity: 0.9 !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.absent-value:not(.highlighted):not(.highlighted-input):not(.highlighted-output):not(.locked):not(.locked-input):not(.locked-output) {
+  stroke: #dc2626 !important;
+  opacity: 0.9 !important;
+}
+
+.vs-graph-row-key {
   max-width: 120px;
   font-size: 10.5px;
 }
@@ -2685,8 +2721,37 @@ body.dark .vs-graph-branch-bundle,
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-not-run {
-  opacity: 0.36;
-  filter: grayscale(0.75);
+  opacity: 0.36 !important;
+  filter: grayscale(0.8) !important;
+}
+
+/* Log Mode: Grey out unexecuted / False IF-group containers like Flow view */
+#vs-dependency-graph-overlay:not(.vs-graph-mode-debug) .vs-graph-if-group.vs-if-group-not-run {
+  background: rgba(148, 163, 184, 0.14) !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
+}
+
+#vs-dependency-graph-overlay:not(.vs-graph-mode-debug) .vs-graph-if-group.vs-if-group-not-run > .vs-graph-if-group-header {
+  background: rgba(241, 245, 249, 0.96) !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
+  color: #64748b !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-dark:not(.vs-graph-mode-debug) .vs-graph-if-group.vs-if-group-not-run {
+  background: rgba(148, 163, 184, 0.08) !important;
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-dark:not(.vs-graph-mode-debug) .vs-graph-if-group.vs-if-group-not-run > .vs-graph-if-group-header {
+  background: rgba(30, 41, 59, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+  color: #94a3b8 !important;
+}
+
+/* Debug Mode: Everything stays colorful until hovered */
+#vs-dependency-graph-overlay.vs-graph-mode-debug:not(.has-debug-hover) .vs-graph-card-not-run {
+  opacity: 1 !important;
+  filter: none !important;
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight) {
@@ -4248,8 +4313,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         parentGroupSlug?: string
       ): void => {
         const groupSlug = ifNode.slugName
+        const isGroupNotRun = ifNode.hasRun === false || ifNode.conditionResult === false
         const groupEl = document.createElement('div')
-        groupEl.className = `vs-graph-if-group vs-if-color-${colorIdx}${ifNode.isElseBlock ? ' vs-if-else-group' : ''}`
+        groupEl.className = `vs-graph-if-group vs-if-color-${colorIdx}${ifNode.isElseBlock ? ' vs-if-else-group' : ''}${isGroupNotRun ? ' vs-if-group-not-run' : ''}`
         groupEl.setAttribute('data-if-group', groupSlug)
         groupEl.setAttribute('data-if-level', String(level))
         if (ifNode.ifGroupId) {
@@ -4857,8 +4923,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     // Key element
     const fullKeyText = isIndex ? `[${key}]` : key
+    const isValueAbsent =
+      node.hasRun !== false &&
+      (value === undefined || value === null || value === '' || value === 'undefined' || value === 'null')
     const keyEl = document.createElement('div')
-    keyEl.className = `vs-graph-row-key ${isIndex ? 'vs-row-index' : ''}`
+    keyEl.className = `vs-graph-row-key ${isIndex ? 'vs-row-index' : ''} ${isValueAbsent ? 'vs-key-absent' : ''}`.trim()
     keyEl.textContent = fullKeyText
     keyEl.setAttribute('title', fullKeyText)
     const onKeyHover = (e: MouseEvent) => {
@@ -5907,7 +5976,26 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       }
     }
 
-    const drawGuide = (x1: number, y1: number, x2: number, y2: number, opts?: { notRun?: boolean; isBreak?: boolean }) => {
+    const isAbsentPreview = (val?: string): boolean => {
+      if (val === undefined) return false
+      const v = val.trim()
+      return v === '' || v === 'undefined' || v === 'null' || v === '""' || v === "''"
+    }
+
+    const isEdgeValueAbsent = (fromSlug?: string | null, toSlug?: string | null): boolean => {
+      if (!fromSlug || !toSlug || !currentGraphData) return false
+      const dataConns = currentGraphData.connections.filter(
+        (c) =>
+          c.fromSlug === fromSlug &&
+          c.toSlug === toSlug &&
+          c.expression !== 'if-branch' &&
+          c.expression !== 'break-flow' &&
+          c.expression !== 'sequential'
+      )
+      return dataConns.some((c) => isAbsentPreview(c.valuePreview))
+    }
+
+    const drawGuide = (x1: number, y1: number, x2: number, y2: number, opts?: { notRun?: boolean; isBreak?: boolean; isAbsent?: boolean }) => {
       const path = document.createElementNS(svgNS, 'path')
       const dx = Math.abs(x2 - x1)
       const cOffset = Math.max(28, dx * 0.48)
@@ -5915,7 +6003,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       path.setAttribute('d', d)
       let cls = 'vs-graph-flow-guide'
       if (opts?.notRun) cls += ' not-run'
-      else if (opts?.isBreak) cls += ' break-guide'
+      else if (opts?.isBreak || opts?.isAbsent) cls += ' break-guide'
       path.setAttribute('class', cls)
       svg.appendChild(path)
     }
@@ -5942,10 +6030,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const curBucket = stageMap.get(sortedStages[i]!)!
       const nextBucket = stageMap.get(sortedStages[i + 1]!)!
 
-      const outAnchors: Array<{ x: number; y: number; notRun: boolean }> = []
+      const outAnchors: Array<{ x: number; y: number; notRun: boolean; slug: string | null }> = []
       for (const c of curBucket.cards) {
         const b = getBox(c)
-        if (!b.isBreak) outAnchors.push({ x: b.right, y: b.cy, notRun: b.notRun })
+        if (!b.isBreak) outAnchors.push({ x: b.right, y: b.cy, notRun: b.notRun, slug: c.getAttribute('data-node-id') })
       }
       if (outAnchors.length === 0 && curBucket.groups.length > 0) {
         for (const g of curBucket.groups) {
@@ -5954,15 +6042,15 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           const cond = gid
             ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${gid}"][data-if-role="condition"]`)
             : null
-          const condNotRun = cond ? (cond.classList.contains('vs-graph-card-not-run') || cond.classList.contains('vs-if-res-false')) : false
-          outAnchors.push({ x: gb.right, y: gb.cy, notRun: condNotRun })
+          const condNotRun = cond ? cond.classList.contains('vs-graph-card-not-run') : false
+          outAnchors.push({ x: gb.right, y: gb.cy, notRun: condNotRun, slug: gid })
         }
       }
 
-      const inAnchors: Array<{ x: number; y: number; notRun: boolean; isBreak: boolean }> = []
+      const inAnchors: Array<{ x: number; y: number; notRun: boolean; isBreak: boolean; slug: string | null }> = []
       for (const c of nextBucket.cards) {
         const b = getBox(c)
-        inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: b.isBreak })
+        inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: b.isBreak, slug: c.getAttribute('data-node-id') })
       }
       for (const g of nextBucket.groups) {
         const gid = g.getAttribute('data-if-group') || ''
@@ -5971,16 +6059,18 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           : null
         if (cond) {
           const b = getBox(cond)
-          inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: false })
+          inAnchors.push({ x: b.left, y: b.cy, notRun: b.notRun, isBreak: false, slug: gid })
         }
       }
 
       const primaryOut = outAnchors.find((a) => !a.notRun) || outAnchors[0]
       if (primaryOut) {
         for (const target of inAnchors) {
+          const edgeNotRun = primaryOut.notRun || target.notRun
           drawGuide(primaryOut.x, primaryOut.y, target.x, target.y, {
-            notRun: primaryOut.notRun || target.notRun,
+            notRun: edgeNotRun,
             isBreak: target.isBreak,
+            isAbsent: !edgeNotRun && isEdgeValueAbsent(primaryOut.slug, target.slug),
           })
         }
       }
@@ -6057,11 +6147,14 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           if (!curPrimary) continue
           const sb = getBox(curPrimary)
           if (sb.isBreak) continue
+          const curSlug = curPrimary.getAttribute('data-node-id')
           for (const nt of nextItems) {
             const tb = getBox(nt)
+            const edgeNotRun = branchStopped || sb.notRun || tb.notRun
             drawGuide(sb.right, sb.cy, tb.left, tb.cy, {
-              notRun: branchStopped || sb.notRun || tb.notRun,
+              notRun: edgeNotRun,
               isBreak: tb.isBreak,
+              isAbsent: !edgeNotRun && isEdgeValueAbsent(curSlug, nt.getAttribute('data-node-id')),
             })
           }
         }
@@ -6356,6 +6449,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
       if (isNotRunConn) {
         pathClass += ' not-run'
+      } else if (!item.isSequentialConn && !isIfBranchConn && !isBreakConn) {
+        const vp = (item.conn.valuePreview ?? '').trim()
+        if (vp === '' || vp === 'undefined' || vp === 'null' || vp === '""' || vp === "''") {
+          pathClass += ' absent-value'
+        }
       }
 
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
