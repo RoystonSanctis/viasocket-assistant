@@ -1653,6 +1653,11 @@ function install(): void {
         const conditionStr = typeof block.condition === 'string' ? block.condition : undefined
         const statementStr = typeof block.statement === 'string' ? block.statement : undefined
         const breakModeStr = normalizedType === 'break' && typeof block.mode === 'string' ? block.mode : undefined
+        const rawIfResult =
+          (normalizedType === 'ifBlock' || normalizedType === 'if') && isLogView && hasRun
+            ? (responseSnapshot[slug] ?? responseSnapshot[stepId] ?? responseSnapshot[stepIdentifier])
+            : undefined
+        const conditionResult = typeof rawIfResult === 'boolean' ? rawIfResult : undefined
 
         stepNodes.push({
           id: slug,
@@ -1672,6 +1677,7 @@ function install(): void {
           notInLog,
           condition: conditionStr,
           statement: statementStr,
+          conditionResult,
           breakMode: breakModeStr,
           isSampleOutput,
         })

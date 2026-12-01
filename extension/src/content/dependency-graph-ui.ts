@@ -1301,12 +1301,84 @@ body.dark .vs-graph-card[data-status="active"],
 }
 
 /* Card Not-Run / Greyout Styling */
-.vs-graph-card-not-run {
-  opacity: 0.52 !important;
-  filter: grayscale(0.7) !important;
+.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
   border: 1px dashed #d1d5db !important;
   background-color: #f9fafb !important;
+}
+
+.vs-graph-card-not-run {
+  opacity: 0.56 !important;
+  filter: grayscale(0.75) !important;
   transition: opacity 0.2s ease, filter 0.2s ease, border-color 0.15s ease !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-not-run {
+  border: none !important;
+  background-color: transparent !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-poly {
+  stroke: #94a3b8 !important;
+  stroke-dasharray: 5 4 !important;
+  fill: #f1f5f9 !important;
+}
+
+.vs-theme-dark .vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-poly,
+html.dark .vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-poly,
+body.dark .vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-poly,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-poly {
+  stroke: rgba(148, 163, 184, 0.45) !important;
+  fill: #161b22 !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-not-run .vs-graph-rhombus-badge {
+  background: rgba(148, 163, 184, 0.16);
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.35);
+}
+
+.vs-graph-card-rhombus.vs-if-res-true .vs-graph-rhombus-poly {
+  stroke: #10b981;
+  fill: rgba(16, 185, 129, 0.08);
+  filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.28));
+}
+
+.vs-graph-card-rhombus.vs-if-res-false .vs-graph-rhombus-poly {
+  stroke: #ef4444;
+  fill: rgba(239, 68, 68, 0.08);
+  filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.25));
+}
+
+.vs-graph-status-chip.if-true {
+  background-color: rgba(16, 185, 129, 0.14);
+  color: #059669;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  font-weight: 700;
+}
+
+.vs-graph-status-chip.if-false {
+  background-color: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  font-weight: 700;
+}
+
+.vs-theme-dark .vs-graph-status-chip.if-true,
+html.dark .vs-graph-status-chip.if-true,
+body.dark .vs-graph-status-chip.if-true,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-status-chip.if-true {
+  background-color: rgba(16, 185, 129, 0.2);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.vs-theme-dark .vs-graph-status-chip.if-false,
+html.dark .vs-graph-status-chip.if-false,
+body.dark .vs-graph-status-chip.if-false,
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-status-chip.if-false {
+  background-color: rgba(239, 68, 68, 0.2);
+  color: #f87171;
+  border-color: rgba(248, 113, 113, 0.45);
 }
 
 .vs-graph-card-not-run:hover {
@@ -1314,16 +1386,16 @@ body.dark .vs-graph-card[data-status="active"],
   filter: grayscale(0.2) !important;
 }
 
-.vs-theme-light .vs-graph-card-not-run,
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run {
+.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
   background-color: #f9fafb !important;
   border: 1px dashed #cbd5e1 !important;
 }
 
-.vs-theme-dark .vs-graph-card-not-run,
-html.dark .vs-graph-card-not-run,
-body.dark .vs-graph-card-not-run,
-#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run {
+.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
+html.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
+body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle),
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle) {
   background-color: #161b22 !important;
   border: 1px dashed rgba(255, 255, 255, 0.18) !important;
   opacity: 0.55 !important;
@@ -4577,6 +4649,13 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     if (isIfNode) {
       card.classList.add('vs-graph-card-rhombus')
+      if (node.hasRun !== false && node.conditionResult !== undefined) {
+        card.classList.add(node.conditionResult ? 'vs-if-res-true' : 'vs-if-res-false')
+      }
+      const condResultChipHtml =
+        node.hasRun !== false && node.conditionResult !== undefined
+          ? `<span class="vs-graph-status-chip ${node.conditionResult ? 'if-true' : 'if-false'}">${node.conditionResult ? 'True' : 'False'}</span>`
+          : ''
       const condPreview = node.statement || node.condition || 'Conditional branch'
       card.innerHTML = `
         <svg class="vs-graph-rhombus-svg" viewBox="0 0 224 224" aria-hidden="true">
@@ -4586,7 +4665,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           <span class="vs-graph-rhombus-badge">IF Condition</span>
           <p class="vs-graph-rhombus-title">${escapeHtml(node.title)}</p>
           <p class="vs-graph-rhombus-cond">${escapeHtml(condPreview)}</p>
-          ${statusChipHtml}
+          ${condResultChipHtml}${statusChipHtml}
           <div class="vs-graph-rhombus-actions">
             ${node.isIndependent ? `<span class="vs-graph-card-badge indep">Indep</span>` : ''}
             <button class="vs-graph-edit-btn" aria-label="Edit step" type="button">

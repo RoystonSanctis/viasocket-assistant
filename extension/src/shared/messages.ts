@@ -208,6 +208,7 @@ export interface FlowGraphNode {
   notInLog?: boolean
   condition?: string
   statement?: string
+  conditionResult?: boolean
   breakMode?: string
   isSampleOutput?: boolean
   parentIfSlug?: string
