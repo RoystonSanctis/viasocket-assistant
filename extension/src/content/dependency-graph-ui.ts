@@ -4099,28 +4099,37 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const rect = viewport.getBoundingClientRect()
     const padding = 60
 
-    const cards = Array.from(overlayEl?.querySelectorAll('.vs-graph-card') || [])
-    if (cards.length === 0) return
-
-    let minX = Infinity
-    let minY = Infinity
-    let maxX = -Infinity
-    let maxY = -Infinity
-
-    for (const card of cards) {
-      const el = card as HTMLElement
-      const left = parseFloat(el.style.left) || 0
-      const top = parseFloat(el.style.top) || 0
-      const width = el.offsetWidth || 330
-      const height = el.offsetHeight || 180
-      minX = Math.min(minX, left)
-      minY = Math.min(minY, top)
-      maxX = Math.max(maxX, left + width)
-      maxY = Math.max(maxY, top + height)
+    const measureCardsBounds = () => {
+      const list = Array.from(overlayEl?.querySelectorAll('.vs-graph-card') || [])
+      let bMinX = Infinity
+      let bMinY = Infinity
+      let bMaxX = -Infinity
+      let bMaxY = -Infinity
+      for (const card of list) {
+        const el = card as HTMLElement
+        const left = parseFloat(el.style.left) || 0
+        const top = parseFloat(el.style.top) || 0
+        const width = el.offsetWidth || 108
+        const height = el.offsetHeight || 108
+        bMinX = Math.min(bMinX, left)
+        bMinY = Math.min(bMinY, top)
+        bMaxX = Math.max(bMaxX, left + width)
+        bMaxY = Math.max(bMaxY, top + height)
+      }
+      return {
+        count: list.length,
+        minX: bMinX,
+        minY: bMinY,
+        width: bMaxX - bMinX,
+        height: bMaxY - bMinY,
+      }
     }
 
-    const graphWidth = maxX - minX
-    const graphHeight = maxY - minY
+    const initialBounds = measureCardsBounds()
+    if (initialBounds.count === 0) return
+
+    const graphWidth = initialBounds.width
+    const graphHeight = initialBounds.height
     if (graphWidth <= 0 || graphHeight <= 0) return
 
     const historyDrawer = getLogsHistoryDrawer()
@@ -4142,41 +4151,34 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     }
     if (prevOverview !== nextOverview || wasOverviewClass !== nextOverview) {
       reflowNodePositions()
-      // Re-measure compact/expanded bounds after mode switch so fitView centers accurately
-      const updatedCards = Array.from(overlayEl?.querySelectorAll('.vs-graph-card') || [])
-      if (updatedCards.length > 0) {
-        minX = Infinity
-        minY = Infinity
-        maxX = -Infinity
-        maxY = -Infinity
-        for (const card of updatedCards) {
-          const el = card as HTMLElement
-          const left = parseFloat(el.style.left) || 0
-          const top = parseFloat(el.style.top) || 0
-          const width = el.offsetWidth || 108
-          const height = el.offsetHeight || 108
-          minX = Math.min(minX, left)
-          minY = Math.min(minY, top)
-          maxX = Math.max(maxX, left + width)
-          maxY = Math.max(maxY, top + height)
+      const updated = measureCardsBounds()
+      if (updated.count > 0 && updated.width > 0 && updated.height > 0) {
+        const sx2 = (availableWidth - padding * 2) / updated.width
+        const sy2 = (rect.height - padding * 2) / updated.height
+        const maxAllowedZoom = nextOverview ? OVERVIEW_ZOOM_THRESHOLD - 0.01 : 1.0
+        zoom = Math.max(MIN_ZOOM, Math.min(maxAllowedZoom, Math.min(sx2, sy2)))
+        const finalOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
+        if (overlayEl) {
+          overlayEl.classList.toggle('vs-graph-overview-mode', finalOverview)
         }
-        const uw = maxX - minX
-        const uh = maxY - minY
-        if (uw > 0 && uh > 0) {
-          const sx2 = (availableWidth - padding * 2) / uw
-          const sy2 = (rect.height - padding * 2) / uh
-          const maxAllowedZoom = nextOverview ? OVERVIEW_ZOOM_THRESHOLD - 0.01 : 1.0
-          zoom = Math.max(MIN_ZOOM, Math.min(maxAllowedZoom, Math.min(sx2, sy2)))
-          if (overlayEl) {
-            overlayEl.classList.toggle('vs-graph-overview-mode', zoom < OVERVIEW_ZOOM_THRESHOLD)
+        if (finalOverview !== nextOverview) {
+          reflowNodePositions()
+          const settled = measureCardsBounds()
+          if (settled.count > 0 && settled.width > 0 && settled.height > 0) {
+            const sx3 = (availableWidth - padding * 2) / settled.width
+            const sy3 = (rect.height - padding * 2) / settled.height
+            zoom = Math.max(MIN_ZOOM, Math.min(finalOverview ? OVERVIEW_ZOOM_THRESHOLD - 0.01 : 1.0, Math.min(sx3, sy3)))
+            pan.x = availableLeft + (availableWidth - settled.width * zoom) / 2 - settled.minX * zoom
+            pan.y = (rect.height - settled.height * zoom) / 2 - settled.minY * zoom
           }
-          pan.x = availableLeft + (availableWidth - uw * zoom) / 2 - minX * zoom
-          pan.y = (rect.height - uh * zoom) / 2 - minY * zoom
+        } else {
+          pan.x = availableLeft + (availableWidth - updated.width * zoom) / 2 - updated.minX * zoom
+          pan.y = (rect.height - updated.height * zoom) / 2 - updated.minY * zoom
         }
       }
     } else {
-      pan.x = availableLeft + (availableWidth - graphWidth * zoom) / 2 - minX * zoom
-      pan.y = (rect.height - graphHeight * zoom) / 2 - minY * zoom
+      pan.x = availableLeft + (availableWidth - graphWidth * zoom) / 2 - initialBounds.minX * zoom
+      pan.y = (rect.height - graphHeight * zoom) / 2 - initialBounds.minY * zoom
     }
 
     if (animated) {
