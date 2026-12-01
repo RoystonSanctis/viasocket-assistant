@@ -1227,6 +1227,18 @@ function install(): void {
 
       const variablesMap = obj(usedVars.variables)
       const triggerUsedByMap = new Map<string, Set<string>>()
+      const varsUsedByStepMap = new Map<string, string[]>()
+      for (const [varKey, varInfo] of Object.entries(variablesMap)) {
+        const usedList = obj(varInfo).usedInFunctions
+        if (Array.isArray(usedList)) {
+          for (const fnSlug of usedList) {
+            if (typeof fnSlug === 'string' && fnSlug) {
+              if (!varsUsedByStepMap.has(fnSlug)) varsUsedByStepMap.set(fnSlug, [])
+              varsUsedByStepMap.get(fnSlug)!.push(varKey)
+            }
+          }
+        }
+      }
       const normalizeTriggerVarKey = (rawKey: string): string =>
         rawKey
           .replace(/\?\.\[/g, '[')
@@ -1433,6 +1445,9 @@ function install(): void {
         const funcVars = [
           ...(Array.isArray(funcsMap[slug]) ? (funcsMap[slug] as string[]) : []),
           ...(stepIdentifier && Array.isArray(funcsMap[stepIdentifier]) ? (funcsMap[stepIdentifier] as string[]) : []),
+          ...(varsUsedByStepMap.get(slug) || []),
+          ...(stepId ? varsUsedByStepMap.get(stepId) || [] : []),
+          ...(stepIdentifier ? varsUsedByStepMap.get(stepIdentifier) || [] : []),
           ...(Array.isArray(draft.usedVariables) ? (draft.usedVariables as string[]) : []),
         ]
 
