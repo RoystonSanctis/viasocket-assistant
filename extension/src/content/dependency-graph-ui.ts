@@ -662,9 +662,13 @@ body.vs-graph-active [data-testid="build-flow-card"] {
 }
 
 /* Dim non-active paths when one path is hovered or locked */
-.vs-graph-svg.has-active-connection .vs-graph-path:not(.highlighted):not(.locked) {
-  opacity: 0.18 !important;
+.vs-graph-svg.has-active-connection .vs-graph-path:not(.highlighted):not(.locked),
+#vs-dependency-graph-overlay .vs-graph-svg.has-active-connection .vs-graph-path.not-run:not(.highlighted):not(.locked),
+#vs-dependency-graph-overlay .vs-graph-svg.has-active-connection .vs-graph-path.absent-value:not(.highlighted):not(.locked) {
+  opacity: 0.12 !important;
+  stroke: #64748b !important;
   stroke-width: 1.5px !important;
+  filter: none !important;
 }
 
 .vs-graph-path:hover,
@@ -1144,19 +1148,22 @@ body.dark .vs-graph-card-break.vs-graph-card-not-run,
 .vs-graph-card-avatar {
   width: 24px;
   height: 24px;
-  border-radius: 4px;
+  border-radius: 6px;
+  padding: 2px;
   overflow: hidden;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--vs-g-header-bg, #161b22);
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.1);
+  box-sizing: border-box;
 }
 
 .vs-graph-card-avatar img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .vs-graph-card-title-box {
@@ -1378,7 +1385,7 @@ body.dark .vs-graph-card[data-status="active"],
 
 .vs-graph-card-not-run {
   opacity: 0.56 !important;
-  filter: grayscale(0.75) !important;
+  filter: grayscale(1) !important;
   transition: opacity 0.2s ease, filter 0.2s ease, border-color 0.15s ease !important;
 }
 
@@ -2629,14 +2636,19 @@ body.dark .vs-graph-branch-bundle,
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) .vs-graph-card-avatar {
-  width: 58px !important;
-  height: 58px !important;
-  border-radius: 12px !important;
+  width: 64px !important;
+  height: 64px !important;
+  border-radius: 14px !important;
+  padding: 8px !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.1) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12) !important;
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) .vs-graph-card-avatar img {
-  width: 44px !important;
-  height: 44px !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain !important;
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-section,
@@ -2721,8 +2733,8 @@ body.dark .vs-graph-branch-bundle,
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-not-run {
-  opacity: 0.36 !important;
-  filter: grayscale(0.8) !important;
+  opacity: 0.38 !important;
+  filter: grayscale(1) !important;
 }
 
 /* Log Mode: Grey out unexecuted / False IF-group containers like Flow view */
@@ -2754,14 +2766,27 @@ body.dark .vs-graph-branch-bundle,
   filter: none !important;
 }
 
-#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight) {
-  opacity: 0.22 !important;
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight):not(.card-connected-highlight) {
+  opacity: 0.2 !important;
+  filter: grayscale(1) !important;
 }
 
-#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-step-hovered,
-#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-source-highlight,
-#vs-dependency-graph-overlay.vs-graph-overview-mode.has-debug-hover .vs-graph-card.card-target-highlight {
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card.card-step-hovered,
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card.card-source-highlight,
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card.card-target-highlight,
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card.card-connected-highlight {
   opacity: 1 !important;
+  filter: none !important;
+}
+
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-if-group {
+  opacity: 0.4 !important;
+}
+
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-svg.has-active-connection .vs-graph-path:not(.highlighted):not(.locked):not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output) {
+  opacity: 0.12 !important;
+  stroke: #64748b !important;
+  stroke-width: 1.5px !important;
   filter: none !important;
 }
 
@@ -5734,6 +5759,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     if (inConns.length > 0 || outConns.length > 0) {
       svg.classList.add('has-active-connection')
+      overlayEl.classList.add('has-debug-hover')
     }
 
     const inIds = new Set(inConns.map((c) => c.id))
@@ -5808,6 +5834,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const svg = overlayEl.querySelector('#vs-graph-svg') as SVGElement | null
     if (!svg) return
 
+    overlayEl.classList.add('has-debug-hover')
     svg.classList.add('has-active-connection')
     const path = svg.querySelector(`.vs-graph-path[data-conn-id="${conn.id}"]`) as SVGPathElement | null
     if (path) {
@@ -5864,8 +5891,16 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     unlockActivePaths(false)
     if (!overlayEl || conns.length === 0) return
 
-    const inConnIds = stepMeta ? stepMeta.inConns.map((c) => c.id) : []
-    const outConnIds = stepMeta ? stepMeta.outConns.map((c) => c.id) : []
+    const inConnIds = stepMeta
+      ? stepMeta.inConns.map((c) => c.id)
+      : isKeyLock && hoveredKeyInfo?.type === 'input'
+        ? conns.map((c) => c.id)
+        : []
+    const outConnIds = stepMeta
+      ? stepMeta.outConns.map((c) => c.id)
+      : isKeyLock && hoveredKeyInfo?.type === 'output'
+        ? conns.map((c) => c.id)
+        : []
 
     lockedState = {
       conns,
@@ -5880,6 +5915,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const svg = overlayEl.querySelector('#vs-graph-svg') as SVGElement | null
     if (!svg) return
 
+    overlayEl.classList.add('has-debug-hover')
     svg.classList.add('has-active-connection')
     const connIdSet = new Set(conns.map((c) => c.id))
     const inIdSet = new Set(inConnIds)
@@ -5930,6 +5966,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (svg) {
       svg.querySelectorAll('.vs-graph-path.locked').forEach((p) => p.classList.remove('locked', 'locked-input', 'locked-output'))
     }
+    overlayEl?.classList.remove('has-debug-hover')
 
     if (resetHighlights) {
       if (hoveredConn) {
@@ -6440,6 +6477,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
               ? 'vs-graph-path highlighted locked'
               : 'vs-graph-path'
 
+      if (isLocked) {
+        if (lockedState?.inConnIds?.includes(item.conn.id)) pathClass += ' locked-input'
+        if (lockedState?.outConnIds?.includes(item.conn.id)) pathClass += ' locked-output'
+      }
+
       if (isNotRunConn) {
         pathClass += ' not-run'
       } else if (!item.isSequentialConn && !isIfBranchConn && !isBreakConn) {
@@ -6526,10 +6568,23 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     }
 
     if (lockedState) {
+      overlayEl.classList.add('has-debug-hover')
       svg.classList.add('has-active-connection')
+      const inSet = new Set(lockedState.inConnIds || [])
+      const outSet = new Set(lockedState.outConnIds || [])
       for (const c of lockedState.conns) {
         highlightConnectedPorts(c.fromPortId, c.toPortId)
-        highlightConnectedCards(c.fromSlug, c.toSlug)
+        if (lockedState.stepSlug) {
+          if (inSet.has(c.id)) highlightConnectedCards(c.fromSlug, undefined)
+          if (outSet.has(c.id)) highlightConnectedCards(undefined, c.toSlug)
+        } else {
+          highlightConnectedCards(c.fromSlug, c.toSlug)
+        }
+      }
+      if (lockedState.stepSlug) {
+        const selfCard = overlayEl.querySelector(`.vs-graph-card[data-node-id="${lockedState.stepSlug}"]`)
+        selfCard?.classList.remove('card-connected-highlight', 'card-source-highlight', 'card-target-highlight')
+        selfCard?.classList.add('card-step-hovered')
       }
       showLockPill(lockedState.title, lockedState.subtitle)
     }
@@ -6562,6 +6617,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       hoveredConn = null
     }
 
+    overlayEl.classList.add('has-debug-hover')
     svg.classList.add('has-active-connection')
     const paths = Array.from(overlayEl.querySelectorAll<SVGPathElement>('.vs-graph-path'))
 
@@ -6570,7 +6626,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const toPort = p.getAttribute('data-to-port')
 
       if ((type === 'output' && fromPort === portId) || (type === 'input' && toPort === portId)) {
-        p.classList.add('highlighted', 'pulse-anim')
+        p.classList.add('highlighted', type === 'input' ? 'highlighted-input' : 'highlighted-output', 'pulse-anim')
         if (fromPort) {
           const escFrom = window.CSS.escape(fromPort)
           const fromRow = overlayEl.querySelector(`.vs-graph-row[data-port-id="${escFrom}"], .vs-graph-nested-row[data-port-id="${escFrom}"]`)
