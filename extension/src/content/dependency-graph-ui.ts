@@ -1499,48 +1499,21 @@ body.dark .vs-graph-status-chip.if-false,
 }
 
 .vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
-  background: rgba(239, 68, 68, 0.16);
-  color: #f87171;
-  border: 1px solid rgba(239, 68, 68, 0.45);
-}
-
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
-  background: rgba(220, 38, 38, 0.1);
-  color: #dc2626;
-  border-color: rgba(220, 38, 38, 0.35);
-}
-
-.vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
-  border: 2px solid #ef4444 !important;
-  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25), 0 8px 24px rgba(239, 68, 68, 0.22) !important;
-}
-
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
-  border: 2px solid #dc2626 !important;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2), 0 8px 20px rgba(220, 38, 38, 0.18) !important;
-}
-
-.vs-graph-card-rhombus.vs-graph-card-error .vs-graph-rhombus-poly {
-  stroke: #ef4444 !important;
-  stroke-width: 2.5px !important;
-  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.45)) !important;
-}
-
-#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
-  border-width: 3px !important;
-  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35) !important;
-}
-
-.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
-  background-color: #f9fafb !important;
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
+  background-color: #f1f5f9 !important;
   border: 1px dashed #cbd5e1 !important;
 }
 
 .vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
 html.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
 body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
-#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-status-chip.error {
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
+  background-color: #161b22 !important;
+  border: 1px dashed rgba(255, 255, 255, 0.18) !important;
+  opacity: 0.55 !important;
+}
+
+.vs-graph-status-chip.error {
   background: rgba(239, 68, 68, 0.16);
   color: #f87171;
   border: 1px solid rgba(239, 68, 68, 0.45);
@@ -1571,12 +1544,6 @@ body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
   border-width: 3px !important;
   box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35) !important;
-}
-
-.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
-  background-color: #161b22 !important;
-  border: 1px dashed rgba(255, 255, 255, 0.18) !important;
-  opacity: 0.55 !important;
 }
 
 .vs-theme-dark .vs-graph-card-not-run:hover,
