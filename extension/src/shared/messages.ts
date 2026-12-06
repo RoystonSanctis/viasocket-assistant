@@ -205,6 +205,7 @@ export interface FlowGraphNode {
   stepStatus?: FlowStepStatus
   statusLabel?: string
   hasRun?: boolean
+  hasError?: boolean
   notInLog?: boolean
   condition?: string
   statement?: string

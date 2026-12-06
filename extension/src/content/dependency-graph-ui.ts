@@ -11,6 +11,8 @@ const OVERLAY_ID = 'vs-dependency-graph-overlay'
 
 const JS_ICON_URL = 'https://stuff.thingsofbrand.com/viasocket.com/images/img6_js-code-new-bg.svg'
 const WEBHOOK_ICON_URL = 'https://stuff.thingsofbrand.com/viasocket.com/images/imge_Webhook-bg.svg'
+const CRON_ICON_URL =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Crect width='24' height='24' rx='6' fill='%23EEF2FF'/%3E%3Ccircle cx='12' cy='12' r='7.25' stroke='%234F46E5' stroke-width='1.8'/%3E%3Cpath d='M12 8v4.2l2.8 1.8' stroke='%234F46E5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
 
 const CSS = `
 .vs-graph-tab-wrapper {
@@ -1378,6 +1380,39 @@ body.dark .vs-graph-card[data-status="active"],
 }
 
 /* Card Not-Run / Greyout Styling */
+.vs-graph-status-chip.error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25), 0 8px 24px rgba(239, 68, 68, 0.22) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2), 0 8px 20px rgba(220, 38, 38, 0.18) !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-error .vs-graph-rhombus-poly {
+  stroke: #ef4444 !important;
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.45)) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border-width: 3px !important;
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35) !important;
+}
+
 .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   border: 1px dashed #d1d5db !important;
   background-color: #f9fafb !important;
@@ -1464,7 +1499,40 @@ body.dark .vs-graph-status-chip.if-false,
 }
 
 .vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25), 0 8px 24px rgba(239, 68, 68, 0.22) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2), 0 8px 20px rgba(220, 38, 38, 0.18) !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-error .vs-graph-rhombus-poly {
+  stroke: #ef4444 !important;
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.45)) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border-width: 3px !important;
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35) !important;
+}
+
+.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   background-color: #f9fafb !important;
   border: 1px dashed #cbd5e1 !important;
 }
@@ -1472,7 +1540,40 @@ body.dark .vs-graph-status-chip.if-false,
 .vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
 html.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
 body.dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break),
-#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
+#vs-dependency-graph-overlay.vs-theme-dark .vs-graph-status-chip.error {
+  background: rgba(239, 68, 68, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.error {
+  background: rgba(220, 38, 38, 0.1);
+  color: #dc2626;
+  border-color: rgba(220, 38, 38, 0.35);
+}
+
+.vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #ef4444 !important;
+  box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25), 0 8px 24px rgba(239, 68, 68, 0.22) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border: 2px solid #dc2626 !important;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.2), 0 8px 20px rgba(220, 38, 38, 0.18) !important;
+}
+
+.vs-graph-card-rhombus.vs-graph-card-error .vs-graph-rhombus-poly {
+  stroke: #ef4444 !important;
+  stroke-width: 2.5px !important;
+  filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.45)) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-error:not(.vs-graph-card-rhombus) {
+  border-width: 3px !important;
+  box-shadow: 0 0 0 5px rgba(239, 68, 68, 0.35) !important;
+}
+
+.vs-graph-card-not-run:not(.vs-graph-card-rhombus):not(.vs-graph-card-circle):not(.vs-graph-card-break) {
   background-color: #161b22 !important;
   border: 1px dashed rgba(255, 255, 255, 0.18) !important;
   opacity: 0.55 !important;
@@ -5250,7 +5351,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     if (node.type === 'trigger' || node.id === 'webhook') {
       const triggerEl =
+        document.querySelector<HTMLElement>('[data-testid="inflow-node-trigger"]') ||
         document.querySelector<HTMLElement>('[data-testid="inflow-node-webhook"]') ||
+        document.querySelector<HTMLElement>('[data-testid^="inflow-node-"]') ||
         document.querySelector<HTMLElement>('[id*="webhook" i]')
       if (triggerEl) {
         const area = triggerEl.querySelector<HTMLElement>('.MuiCardActionArea-root') || triggerEl
@@ -5340,6 +5443,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     const isNotRun = node.hasRun === false
     const isDeletedFromFlow = node.stepStatus === 'deleted'
+    if (node.hasError) {
+      card.classList.add('vs-graph-card-error')
+      card.setAttribute('data-execution', 'error')
+    }
     if (isNotRun || isDeletedFromFlow) {
       card.classList.add('vs-graph-card-not-run')
       card.setAttribute('data-execution', isDeletedFromFlow ? 'deleted' : 'not-run')
@@ -5348,7 +5455,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     // Resolved icon URL matching native viaSocket
     let iconSrc = node.iconUrl
     if (node.type === 'trigger') {
-      iconSrc = WEBHOOK_ICON_URL
+      iconSrc = node.iconUrl || (node.identifier === 'cron' ? CRON_ICON_URL : WEBHOOK_ICON_URL)
     } else if (node.type === 'function') {
       iconSrc = JS_ICON_URL
     } else if (!iconSrc) {
@@ -5362,11 +5469,13 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     const statusChipHtml = isDeletedFromFlow
       ? `<span class="vs-graph-status-chip deleted" title="${escapeHtml(node.statusLabel || 'Deleted from flow')}">${escapeHtml(node.statusLabel || 'Deleted from flow')}</span>`
-      : isNotRun
-        ? `<span class="vs-graph-status-chip not-run" title="${escapeHtml(node.statusLabel || 'Did not run')}">${escapeHtml(node.statusLabel || 'Did not run')}</span>`
-        : node.statusLabel && node.stepStatus && node.stepStatus !== 'active'
-          ? `<span class="vs-graph-status-chip ${node.stepStatus}" title="${escapeHtml(node.statusLabel)}">${escapeHtml(node.statusLabel)}</span>`
-          : ''
+      : node.hasError
+        ? `<span class="vs-graph-status-chip error" title="${escapeHtml(node.statusLabel || 'Error')}">${escapeHtml(node.statusLabel || 'Error')}</span>`
+        : isNotRun
+          ? `<span class="vs-graph-status-chip not-run" title="${escapeHtml(node.statusLabel || 'Did not run')}">${escapeHtml(node.statusLabel || 'Did not run')}</span>`
+          : node.statusLabel && node.stepStatus && node.stepStatus !== 'active'
+            ? `<span class="vs-graph-status-chip ${node.stepStatus}" title="${escapeHtml(node.statusLabel)}">${escapeHtml(node.statusLabel)}</span>`
+            : ''
 
     if (isIfNode) {
       card.classList.add('vs-graph-card-rhombus')
@@ -5441,7 +5550,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         </div>
       `
     } else {
-      const subtitle = isWebhook ? 'https://flow.sokt.io/func/scriwknFmRIS' : ''
+      const subtitle = isWebhook ? (node.statement || '') : ''
       card.innerHTML = `
         <div class="vs-graph-card-header">
           <div class="vs-graph-card-avatar">
@@ -5989,7 +6098,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const width = el.offsetWidth || 108
       const height = el.offsetHeight || 108
       const notRun = el.classList.contains('vs-graph-card-not-run')
-      const isBreak = el.classList.contains('vs-graph-card-break')
+      const isBreak = el.classList.contains('vs-graph-card-break') || el.classList.contains('vs-graph-card-error')
       const isIfFalse = el.classList.contains('vs-if-res-false')
       return {
         left,

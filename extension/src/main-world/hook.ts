@@ -1050,6 +1050,7 @@ function install(): void {
       }
 
       const executedSlugs = new Set<string>()
+      const errorSlugs = new Set<string>()
       if (isLogView) {
         executedSlugs.add('trigger')
         if (Array.isArray(invData.stepOrderJsonData)) {
@@ -1057,10 +1058,16 @@ function install(): void {
             if (isObj(s)) {
               const item = s as Record<string, unknown>
               const slug = (typeof item.id === 'string' && item.id) || (typeof item.name === 'string' && item.name)
-              if (slug) {
-                executedSlugs.add(slug)
-              } else if (typeof item.stepId === 'string' && item.stepId && stepIdToSlug.has(item.stepId)) {
-                executedSlugs.add(stepIdToSlug.get(item.stepId)!)
+              const resolvedSlug = slug || (typeof item.stepId === 'string' && item.stepId ? stepIdToSlug.get(item.stepId) : undefined)
+              if (resolvedSlug) {
+                executedSlugs.add(resolvedSlug)
+                const isStepError =
+                  item.event === 'STEP_ERROR' ||
+                  item.success === false ||
+                  (typeof item.status === 'number' && item.status >= 400)
+                if (isStepError) {
+                  errorSlugs.add(resolvedSlug)
+                }
               }
             }
           }
@@ -1139,6 +1146,9 @@ function install(): void {
             .trim()
           if (field && !field.includes('\n') && !field.includes('`')) {
             return { sourceSlug: 'trigger', sourceField: field }
+          }
+          if (!field && /^(?:\$\{\s*)?(?:context(?:\.|\?\.)?)?req(?:\.|\?\.)?body(?:\s*\})?$/.test(expr.trim())) {
+            return { sourceSlug: 'trigger', sourceField: 'body' }
           }
         }
 
@@ -1269,16 +1279,17 @@ function install(): void {
       const reqBody = effectiveReqBody
       for (const k of Object.keys(reqBody)) {
         if (k === 'viasocket_help') continue
-        if (triggerFields.has(k) || triggerFields.size < 6) {
-          triggerFields.add(k)
-        }
+        triggerFields.add(k)
       }
 
       for (const f of triggerFields) {
         const safePathExpr = `context?.req?.body?.${f.replace(/\./g, '?.').replace(/\[/g, '?.[')}`
         const val = reqBody[f] ?? evalExpr(safePathExpr)
         const usedBy = Array.from(triggerUsedByMap.get(f) || [])
-        if (usedBy.length === 0 && (val === '' || val === null || val === undefined)) {
+        if (usedBy.length === 0 && !(f in reqBody) && (val === '' || val === null || val === undefined)) {
+          continue
+        }
+        if (usedBy.length === 0 && val === undefined) {
           continue
         }
         triggerOutputs.push({
@@ -1291,11 +1302,43 @@ function install(): void {
       }
 
       const triggerType = typeof trigger.triggerType === 'string' ? trigger.triggerType : 'webhook'
+      const triggerActionName = typeof trigger.actionName === 'string' ? trigger.actionName.replace(/_/g, ' ').trim() : ''
+      const triggerServiceName = typeof trigger.serviceName === 'string' ? trigger.serviceName.trim() : ''
+      const triggerIconUrl = typeof trigger.iconUrl === 'string' && trigger.iconUrl.trim() ? trigger.iconUrl.trim() : undefined
+      const triggerHookUrl = typeof obj(obj(trigger.selectedValues).inputData).hookUrl === 'string'
+        ? (obj(obj(trigger.selectedValues).inputData).hookUrl as string)
+        : ''
+      const triggerMeaning = typeof trigger.meaning === 'string' && trigger.meaning.trim()
+        ? trigger.meaning.trim()
+        : typeof trigger.statement === 'string' && trigger.statement.trim()
+          ? trigger.statement.trim()
+          : ''
+      const triggerCronExpr = typeof trigger.cron === 'string' && trigger.cron.trim()
+        ? trigger.cron.trim()
+        : typeof trigger.expression === 'string' && trigger.expression.trim()
+          ? trigger.expression.trim()
+          : ''
+
+      const triggerTitle =
+        triggerActionName ||
+        triggerServiceName ||
+        (triggerType === 'cron' ? triggerMeaning || 'Cron' : triggerType === 'webhook' ? 'Webhook' : triggerType.toUpperCase())
+      const triggerSubtitle =
+        triggerServiceName ||
+        (triggerType === 'cron'
+          ? triggerCronExpr || 'Scheduled trigger'
+          : triggerType === 'webhook'
+            ? triggerHookUrl || `https://flow.sokt.io/func/${scriptId}`
+            : triggerHookUrl || '')
+
       const triggerNode: FlowGraphNode = {
         id: 'trigger',
         slugName: 'trigger',
-        title: triggerType === 'webhook' ? 'Webhook' : triggerType.toUpperCase(),
+        identifier: triggerType,
+        title: triggerTitle,
         type: 'trigger',
+        iconUrl: triggerIconUrl,
+        statement: triggerSubtitle || undefined,
         depth: 0,
         isIndependent: false,
         upstreamSlugs: [],
@@ -1669,10 +1712,18 @@ function install(): void {
           }
         }
 
+        const hasError =
+          isLogView &&
+          (errorSlugs.has(slug) ||
+            (Boolean(stepId) && errorSlugs.has(stepId)) ||
+            (Boolean(stepIdentifier) && errorSlugs.has(stepIdentifier)))
+
         if (isLogView) {
           if (!existsInCurrentFlow) {
             stepStatus = 'deleted'
             statusLabel = 'Deleted from flow'
+          } else if (hasError) {
+            statusLabel = 'Error'
           } else if (notInLog) {
             statusLabel = 'Did not run'
           }
@@ -1708,6 +1759,7 @@ function install(): void {
           stepStatus,
           statusLabel,
           hasRun,
+          hasError: hasError || undefined,
           notInLog,
           condition: conditionStr,
           statement: statementStr,
