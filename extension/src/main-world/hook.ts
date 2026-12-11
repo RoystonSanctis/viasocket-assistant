@@ -1174,6 +1174,12 @@ function install(): void {
           return { sourceSlug: wholeStepMatch[1], sourceField: 'output' }
         }
 
+        // Step array-index reference (e.g. context.res.Query_A_DataBase?.[0]?.id)
+        const arrayStepMatch = /(?:context(?:\.|\?\.)?)?(?:res|steps)(?:\.|\?\.|(?:\?\.)?\[["'])([a-zA-Z0-9_-]+)(?:["']\])?(?:\?\.)?\[\d+\]/.exec(expr)
+        if (arrayStepMatch && arrayStepMatch[1]) {
+          return { sourceSlug: arrayStepMatch[1], sourceField: 'output' }
+        }
+
         return null
       }
 
@@ -1570,17 +1576,36 @@ function install(): void {
           if (inputInfo.expr) {
             const expr = inputInfo.expr
             const val = evalExpr(expr)
-            let sourceSlug: string | undefined = undefined
-            let sourceField: string | undefined = undefined
-
-            const ref = parseVariableReference(expr)
-            if (ref && ref.sourceSlug && ref.sourceField) {
-              sourceSlug = ref.sourceSlug
-              sourceField = ref.sourceField
+            const refs: Array<{ sourceSlug: string; sourceField: string; innerExpr: string }> = []
+            const seenRefs = new Set<string>()
+            const templateMatches = Array.from(expr.matchAll(/\$\{([^}]+)\}/g))
+            if (templateMatches.length > 0) {
+              for (const tm of templateMatches) {
+                const innerExpr = (tm[1] || '').trim()
+                const r = parseVariableReference(innerExpr)
+                if (r && r.sourceSlug && r.sourceField) {
+                  const refKey = `${r.sourceSlug}:${r.sourceField}`
+                  if (!seenRefs.has(refKey)) {
+                    seenRefs.add(refKey)
+                    refs.push({ sourceSlug: r.sourceSlug, sourceField: r.sourceField, innerExpr })
+                  }
+                }
+              }
+            } else {
+              const r = parseVariableReference(expr)
+              if (r && r.sourceSlug && r.sourceField) {
+                refs.push({ sourceSlug: r.sourceSlug, sourceField: r.sourceField, innerExpr: expr })
+              }
             }
 
-            if (sourceSlug && sourceSlug !== slug) {
-              upstreamSlugsSet.add(sourceSlug)
+            const primaryRef = refs[0]
+            const sourceSlug = primaryRef?.sourceSlug
+            const sourceField = primaryRef?.sourceField
+
+            for (const r of refs) {
+              if (r.sourceSlug !== slug) {
+                upstreamSlugsSet.add(r.sourceSlug)
+              }
             }
 
             inputs.push({
@@ -1593,27 +1618,28 @@ function install(): void {
               displayValue: formatVal(val),
             })
 
-            if (sourceSlug && sourceField) {
-              const fromHasRun = !isLogView || (sourceSlug === 'trigger' ? true : executedSlugs.has(sourceSlug))
-              const toHasRun = !isLogView || (
-                executedSlugs.has(slug) ||
-                (Boolean(stepId) && executedSlugs.has(stepId)) ||
-                (Boolean(stepIdentifier) && executedSlugs.has(stepIdentifier))
-              )
+            const toHasRun = !isLogView || (
+              executedSlugs.has(slug) ||
+              (Boolean(stepId) && executedSlugs.has(stepId)) ||
+              (Boolean(stepIdentifier) && executedSlugs.has(stepIdentifier))
+            )
+            for (const r of refs) {
+              const fromHasRun = !isLogView || (r.sourceSlug === 'trigger' ? true : executedSlugs.has(r.sourceSlug))
               const connHasRun = fromHasRun && toHasRun
+              const refVal = r.innerExpr === expr ? val : evalExpr(r.innerExpr)
 
               connections.push({
-                id: `conn-${sourceSlug}-${sourceField}-${slug}-${key}`,
-                fromNodeId: sourceSlug,
-                fromSlug: sourceSlug,
-                fromPortId: sourceSlug === 'trigger' ? `trigger-out-${sourceField}` : `out-${sourceSlug}-${sourceField}`,
-                fromField: sourceField,
+                id: `conn-${r.sourceSlug}-${r.sourceField}-${slug}-${key}`,
+                fromNodeId: r.sourceSlug,
+                fromSlug: r.sourceSlug,
+                fromPortId: r.sourceSlug === 'trigger' ? `trigger-out-${r.sourceField}` : `out-${r.sourceSlug}-${r.sourceField}`,
+                fromField: r.sourceField,
                 toNodeId: slug,
                 toSlug: slug,
                 toPortId: portId,
                 toField: key,
-                expression: expr,
-                valuePreview: formatVal(val),
+                expression: r.innerExpr,
+                valuePreview: formatVal(refVal),
                 hasRun: connHasRun,
               })
             }
