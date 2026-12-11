@@ -867,6 +867,54 @@ body[data-theme="dark"] .vs-graph-path.not-run:not(.highlighted):not(.highlighte
   z-index: 8;
 }
 
+/* Special Trigger Card Styling */
+.vs-graph-card.vs-graph-card-trigger {
+  border: 2px solid #6366f1 !important;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.16), 0 8px 24px rgba(99, 102, 241, 0.22) !important;
+}
+
+.vs-graph-card.vs-graph-card-trigger .vs-graph-card-header {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.22), rgba(59, 130, 246, 0.1)) !important;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.32) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-trigger {
+  border: 2px solid #4f46e5 !important;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14), 0 8px 22px rgba(79, 70, 229, 0.16) !important;
+}
+
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-card.vs-graph-card-trigger .vs-graph-card-header {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.14), rgba(59, 130, 246, 0.07)) !important;
+  border-bottom: 1px solid rgba(79, 70, 229, 0.25) !important;
+}
+
+.vs-graph-trigger-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6366f1, #3b82f6);
+  color: #ffffff;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(99, 102, 241, 0.35);
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-trigger {
+  border: 3px solid #6366f1 !important;
+  box-shadow: 0 0 0 6px rgba(99, 102, 241, 0.28), 0 8px 24px rgba(99, 102, 241, 0.35) !important;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(59, 130, 246, 0.12)) !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card.vs-graph-card-trigger .vs-graph-card-header {
+  border-bottom: none !important;
+  background: transparent !important;
+}
+
 /* Rhombus (Diamond) for If / Multipath If conditions */
 .vs-graph-card-rhombus {
   width: 224px !important;
@@ -5591,7 +5639,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         </div>
       `
     } else {
+      if (isWebhook) {
+        card.classList.add('vs-graph-card-trigger')
+      }
       const subtitle = isWebhook ? (node.statement || '') : ''
+      const triggerBadgeHtml = isWebhook ? `<span class="vs-graph-trigger-badge">⚡ Trigger</span>` : ''
       card.innerHTML = `
         <div class="vs-graph-card-header">
           <div class="vs-graph-card-avatar">
@@ -5600,7 +5652,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           <div class="vs-graph-card-title-box">
             <div class="vs-graph-card-title-row">
               <p class="vs-graph-card-title" title="${escapeHtml(node.title)}">${escapeHtml(node.title)}</p>
-              ${statusChipHtml}
+              ${triggerBadgeHtml}${statusChipHtml}
             </div>
             ${subtitle ? `<p class="vs-graph-card-url" title="${escapeHtml(subtitle)}">${escapeHtml(subtitle)}</p>` : ''}
           </div>
