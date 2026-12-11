@@ -2109,6 +2109,17 @@ function install(): void {
         }
       }
 
+      // Any step whose output is consumed by another step/connection is part of the dependent trace
+      for (const node of stepNodes) {
+        if (!node.isIndependent) continue
+        const hasDownstream =
+          connections.some((c) => c.fromSlug === node.slugName) ||
+          stepNodes.some((other) => other.slugName !== node.slugName && other.upstreamSlugs.includes(node.slugName))
+        if (hasDownstream) {
+          node.isIndependent = false
+        }
+      }
+
       const summary = {
         totalSteps: stepNodes.length,
         dependentSteps: stepNodes.filter((s) => !s.isIndependent).length,
