@@ -1523,6 +1523,15 @@ function install(): void {
               }
             }
           }
+        } else if (stepType !== 'ifBlock' && stepType !== 'if' && stepType !== 'delay' && stepType !== 'break') {
+          for (const item of funcVars) {
+            if (typeof item === 'string' && !rawInputsMap.has(item)) {
+              const alreadyMapped = Array.from(rawInputsMap.values()).some((v) => v.expr?.includes(item))
+              if (!alreadyMapped) {
+                registerInput(item, item)
+              }
+            }
+          }
         }
 
         const isElseBlockNode =
