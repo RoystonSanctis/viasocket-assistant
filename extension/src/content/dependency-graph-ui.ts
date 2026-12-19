@@ -4490,12 +4490,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const dependentSteps = visibleSteps.filter((s) => !s.isIndependent)
     const independentSteps = visibleSteps.filter((s) => s.isIndependent)
 
-    const hasSequentialFlow =
-      currentGraphData.connections.some((c) => c.expression === 'sequential') ||
-      steps.some((s) => s.type === 'delay')
-    const COLUMN_WIDTH = hasSequentialFlow ? 480 : 450
+    const COLUMN_WIDTH = 450
     const START_X = 60
-    const START_Y = hasSequentialFlow ? 170 : 80
+    const START_Y = 80
     const CARD_GAP_Y = 32
 
     const ifGroupNodes = visibleSteps.filter((s) => (s.type === 'ifBlock' || s.type === 'if') && !s.parentIfSlug)
@@ -4518,7 +4515,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
     let maxTopDepth = 0
     for (const step of topDependentSteps) {
-      const col = !hasSequentialFlow && step.stageIndex !== undefined ? step.stageIndex : Math.max(1, step.depth)
+      const col = step.stageIndex !== undefined ? step.stageIndex : Math.max(1, step.depth)
       maxTopDepth = Math.max(maxTopDepth, col)
       const list = columns.get(col) || []
       list.push(step)
@@ -4599,7 +4596,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           groupEl.setAttribute('data-if-group-id', ifNode.ifGroupId)
         }
         if (level === 0) {
-          const stageCol = ifNode.stageIndex ?? (hasSequentialFlow ? Math.max(1, ifNode.depth) : (maxTopDepth + 1))
+          const stageCol = ifNode.stageIndex ?? (maxTopDepth + 1)
           groupEl.setAttribute('data-if-stage-col', String(stageCol))
         }
         if (ifNode.subStageIndex !== undefined) {
@@ -4799,10 +4796,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       if (slug) subLabelByGroup.set(slug, lbl)
     })
 
-    const hasSequentialFlow =
-      currentGraphData.connections.some((c) => c.expression === 'sequential') ||
-      currentGraphData.steps.some((s) => s.type === 'delay')
-    const baseStartY = hasSequentialFlow ? 170 : 80
+    const baseStartY = 80
 
     const multiSpanCount = currentGraphData.connections.filter((c) => {
       const fromDepth = c.fromSlug === 'trigger' ? 0 : (currentGraphData?.steps.find((s) => s.slugName === c.fromSlug)?.depth ?? 1)
@@ -4843,73 +4837,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         const innerTop = gy + 36
         let groupMaxBottom = innerTop
         let groupMaxRight = gx + 320
-
-        if (hasSequentialFlow) {
-          const gapY = isOverview ? 20 : 24
-          const gapX = isOverview ? 24 : 32
-          const condSize = condCard ? getCardSize(condCard, isOverview ? 128 : 224, isOverview ? 128 : 224) : { w: 0, h: 0 }
-          const condW = condSize.w
-          const condH = condSize.h
-
-          let curY = innerTop + (condCard ? condH + gapY : 0)
-          const directCards = [...indepCards, ...depCards].sort(
-            (a, b) => parseInt(a.getAttribute('data-rel-col') || '0', 10) - parseInt(b.getAttribute('data-rel-col') || '0', 10)
-          )
-          let maxDirectW = 0
-          for (const c of directCards) {
-            maxDirectW = Math.max(maxDirectW, getCardSize(c, isOverview ? 108 : 360, isOverview ? 108 : 180).w)
-          }
-
-          let childRowWidth = 0
-          let childRowMaxBottom = curY
-          if (childGroups.length > 0) {
-            let cx = gx + 28
-            const childStartY = curY
-            for (const cg of childGroups) {
-              const cgSize = reflowIfGroupRecursive(cg, cx, childStartY)
-              cx += cgSize.width + gapX
-              childRowMaxBottom = Math.max(childRowMaxBottom, childStartY + cgSize.height)
-            }
-            childRowWidth = cx - gapX - (gx + 28)
-          }
-
-          const contentWidth = Math.max(condW, maxDirectW, childRowWidth, isOverview ? 150 : 280)
-          if (condCard) {
-            condCard.style.left = `${gx + 28 + (contentWidth - condW) / 2}px`
-            condCard.style.top = `${innerTop}px`
-            groupMaxBottom = Math.max(groupMaxBottom, innerTop + condH)
-          }
-
-          let stepY = innerTop + (condCard ? condH + gapY : 0)
-          for (const c of directCards) {
-            const cSize = getCardSize(c, isOverview ? 108 : 360, isOverview ? 108 : 180)
-            c.style.left = `${gx + 28 + (contentWidth - cSize.w) / 2}px`
-            c.style.top = `${stepY}px`
-            stepY += cSize.h + gapY
-            groupMaxBottom = Math.max(groupMaxBottom, stepY - gapY)
-          }
-
-          if (childGroups.length > 0) {
-            // Re-position child groups below directCards if directCards pushed stepY down
-            const finalChildY = directCards.length > 0 ? stepY : curY
-            if (finalChildY !== curY) {
-              let cx = gx + 28
-              childRowMaxBottom = finalChildY
-              for (const cg of childGroups) {
-                const cgSize = reflowIfGroupRecursive(cg, cx, finalChildY)
-                cx += cgSize.width + gapX
-                childRowMaxBottom = Math.max(childRowMaxBottom, finalChildY + cgSize.height)
-              }
-            }
-            groupMaxBottom = Math.max(groupMaxBottom, childRowMaxBottom)
-          }
-
-          const groupWidth = Math.max(isOverview ? 200 : 340, 28 + contentWidth + 28)
-          const groupHeight = Math.max(isOverview ? 150 : 260, groupMaxBottom - gy + 28)
-          groupEl.style.width = `${groupWidth}px`
-          groupEl.style.height = `${groupHeight}px`
-          return { width: groupWidth, height: groupHeight }
-        }
 
         if (condCard) {
           const condSize = getCardSize(condCard, isOverview ? 128 : 224, isOverview ? 128 : 224)
@@ -5054,20 +4981,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           colMaxRight = Math.max(colMaxRight, currentX + xOff + cSize.w)
         }
 
-        if (hasSequentialFlow) {
-          let gx = currentX
-          const gapX = isOverview ? 24 : 36
-          for (const groupEl of colGroups) {
-            const size = reflowIfGroupRecursive(groupEl, gx, colY)
-            gx += size.width + gapX
-            colMaxRight = Math.max(colMaxRight, gx - gapX)
-          }
-        } else {
-          for (const groupEl of colGroups) {
-            const size = reflowIfGroupRecursive(groupEl, currentX, colY)
-            colY += size.height + (isOverview ? 24 : 36)
-            colMaxRight = Math.max(colMaxRight, currentX + size.width)
-          }
+        for (const groupEl of colGroups) {
+          const size = reflowIfGroupRecursive(groupEl, currentX, colY)
+          colY += size.height + (isOverview ? 24 : 36)
+          colMaxRight = Math.max(colMaxRight, currentX + size.width)
         }
 
         currentX = colMaxRight + (isOverview ? 64 : 90)
@@ -6408,11 +6325,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       return dataConns.some((c) => isAbsentPreview(c.valuePreview))
     }
 
-    const isSequentialFlow =
-      currentGraphData?.connections.some((c) => c.expression === 'sequential') ||
-      currentGraphData?.steps.some((s) => s.type === 'delay') ||
-      false
-
     const drawGuide = (x1: number, y1: number, x2: number, y2: number, opts?: { notRun?: boolean; isBreak?: boolean; isAbsent?: boolean }) => {
       const path = document.createElementNS(svgNS, 'path')
       const dx = Math.abs(x2 - x1)
@@ -6515,50 +6427,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const indepCards = members.filter((m) => m.getAttribute('data-if-indep') === 'true')
       const depCards = members.filter((m) => m.hasAttribute('data-rel-col'))
       const childGroups = Array.from(transformLayer.querySelectorAll<HTMLElement>(`.vs-graph-if-group[data-parent-if-group="${groupSlug}"]`))
-
-      if (isSequentialFlow) {
-        const directCards = [...indepCards, ...depCards].sort(
-          (a, b) => parseInt(a.getAttribute('data-rel-col') || '0', 10) - parseInt(b.getAttribute('data-rel-col') || '0', 10)
-        )
-        let prevBottomBox = condBox
-        let prevNotRun = branchStopped
-        let prevSlug = condCard.getAttribute('data-node-id')
-        for (let i = 0; i < directCards.length; i++) {
-          const cur = directCards[i]!
-          const cb = getBox(cur)
-          const edgeNotRun = prevNotRun || cb.notRun
-          drawGuide(
-            i === 0 ? condBox.cx : prevBottomBox.cx,
-            i === 0 ? condBox.bottom : prevBottomBox.bottom,
-            cb.cx,
-            cb.top,
-            {
-              notRun: edgeNotRun,
-              isBreak: cb.isBreak,
-              isAbsent: !edgeNotRun && isEdgeValueAbsent(prevSlug, cur.getAttribute('data-node-id')),
-            }
-          )
-          prevBottomBox = cb
-          prevNotRun = edgeNotRun
-          prevSlug = cur.getAttribute('data-node-id')
-          if (cb.isBreak) break
-        }
-        if (!prevBottomBox.isBreak) {
-          for (const cg of childGroups) {
-            const cgid = cg.getAttribute('data-if-group') || ''
-            const childCond = cgid
-              ? transformLayer.querySelector<HTMLElement>(`.vs-graph-card[data-if-member="${cgid}"][data-if-role="condition"]`)
-              : null
-            if (childCond) {
-              const tb = getBox(childCond)
-              drawGuide(prevBottomBox.cx, prevBottomBox.bottom, tb.cx, tb.top, {
-                notRun: prevNotRun || tb.notRun,
-              })
-            }
-          }
-        }
-        continue
-      }
 
       // Connect condition -> independent steps inside IF (chained or fanned)
       if (indepCards.length > 0) {
