@@ -54,6 +54,8 @@ export interface PageBridge {
   getStepInputData(scriptId?: string, stepId?: string, slugName?: string): Promise<StepInputDataResult | null>
   /** Full flow dependency graph data from Redux; null when unavailable */
   getFlowGraphData(scriptId?: string): Promise<FlowGraphData | null>
+  /** Selected log run export (input, output, timestamp) from Redux; null when unavailable */
+  getLogExport(scriptId?: string): Promise<Record<string, unknown> | null>
   /** Listen for flow structure changes (steps added/removed/reordered) from Redux */
   onFlowGraphChanged(callback: () => void): () => void
   /** Checks or beautifies the Monaco editor marked with EDITOR_ID_ATTR = editorId; null when the hook does not answer */
@@ -210,6 +212,7 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
   const pendingContext = new Map<string, (data: StepContextData | null) => void>()
   const pendingInputData = new Map<string, (data: StepInputDataResult | null) => void>()
   const pendingGraphData = new Map<string, (data: FlowGraphData | null) => void>()
+  const pendingLogExport = new Map<string, (data: Record<string, unknown> | null) => void>()
   const pendingEditor = new Map<string, (result: EditorActionResult | null) => void>()
   const pendingEditorText = new Map<string, (text: string | null) => void>()
   const pendingEditorInsert = new Map<string, (success: boolean) => void>()
@@ -280,6 +283,11 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
       case 'flow-graph-data-response': {
         const handler = typeof inner.requestId === 'string' ? pendingGraphData.get(inner.requestId) : undefined
         if (handler) handler((inner.data as FlowGraphData) ?? null)
+        break
+      }
+      case 'log-export-response': {
+        const handler = typeof inner.requestId === 'string' ? pendingLogExport.get(inner.requestId) : undefined
+        if (handler) handler(isObj(inner.data) ? inner.data : null)
         break
       }
       case 'editor-action-response': {
@@ -399,6 +407,20 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
         const timer = setTimeout(() => finish(null), 4000)
         pendingGraphData.set(requestId, finish)
         post({ type: 'get-flow-graph-data', requestId, scriptId })
+      })
+    },
+    getLogExport(scriptId?: string) {
+      if (!hookReady) return Promise.resolve(null)
+      const requestId = makeNonce()
+      return new Promise((resolve) => {
+        const finish = (data: Record<string, unknown> | null) => {
+          clearTimeout(timer)
+          pendingLogExport.delete(requestId)
+          resolve(data)
+        }
+        const timer = setTimeout(() => finish(null), 4000)
+        pendingLogExport.set(requestId, finish)
+        post({ type: 'get-log-export', requestId, scriptId })
       })
     },
     onFlowGraphChanged(callback: () => void): () => void {
