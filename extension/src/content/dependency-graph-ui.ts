@@ -630,7 +630,69 @@ body.vs-graph-active [data-testid="build-flow-card"] {
   top: 0;
   left: 0;
   transform-origin: 0 0;
-  will-change: transform;
+  /* Avoid will-change: transform so huge 200+ node graphs don't exceed Chromium's GPU layer tile budget */
+}
+
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-path-hitarea,
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-path-hitarea {
+  display: none;
+}
+
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-svg {
+  shape-rendering: optimizeSpeed;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-if-group {
+  transition: none;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-if-group.vs-if-group-hovered {
+  box-shadow: none;
+}
+
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-card,
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-if-group,
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-path,
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-rhombus-poly {
+  transition: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-if-group {
+  transition: none;
+}
+
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-if-group.vs-if-group-hovered {
+  box-shadow: none;
+}
+
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-card,
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-if-group {
+  box-shadow: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-is-zooming .vs-graph-path {
+  filter: none !important;
+  animation: none !important;
+}
+
+/* Large flows (60+ steps): prevent GPU compositor OOM / black-box flicker when hovering 200+ cards & giant SVG paths */
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-card,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-if-group,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-path,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-rhombus-poly {
+  transition: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-path,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-rhombus-poly,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-card {
+  filter: none !important;
+}
+
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-path.highlighted,
+#vs-dependency-graph-overlay.vs-graph-large-flow .vs-graph-path.locked {
+  stroke-width: 3.5px !important;
+  opacity: 1 !important;
 }
 
 /* SVG Connection Lines */
@@ -2338,7 +2400,7 @@ body.dark .vs-graph-status-chip.not-run,
   border-radius: 14px;
   z-index: 1;
   pointer-events: none;
-  transition: box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
 .vs-theme-dark .vs-graph-if-group,
@@ -2354,7 +2416,6 @@ body.dark .vs-graph-if-group,
   border-width: 2px;
   border-color: var(--vs-if-accent);
   background: color-mix(in srgb, var(--vs-if-accent) 11%, transparent);
-  box-shadow: 0 0 0 3px var(--vs-if-glow), 0 8px 28px var(--vs-if-glow);
 }
 
 .vs-theme-dark .vs-graph-if-group.vs-if-group-hovered,
@@ -2895,7 +2956,13 @@ body.dark .vs-graph-branch-bundle,
   filter: none !important;
 }
 
+/* Avoid opacity on huge nested .vs-graph-if-group boxes (prevents GPU layer OOM / black flicker); dim only their header/border */
 #vs-dependency-graph-overlay.has-debug-hover .vs-graph-if-group {
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  background: rgba(148, 163, 184, 0.03) !important;
+}
+
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-if-group > .vs-graph-if-group-header {
   opacity: 0.4 !important;
 }
 
@@ -3960,7 +4027,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   }
 
   const OVERVIEW_ZOOM_THRESHOLD = 0.35
-  const MIN_ZOOM = 0.10
+  const MIN_ZOOM = 0.02
 
   function setZoom(newZoom: number, originX?: number, originY?: number): void {
     const prevOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
@@ -4025,22 +4092,35 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     updateTransform()
   }
 
+  let lastRenderedZoomText = ''
+
   function updateTransform(): void {
     const layer = overlayEl?.querySelector('#vs-graph-transform-layer') as HTMLElement | null
     if (layer) {
       layer.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`
     }
-    const zoomPill = overlayEl?.querySelector('#vs-zoom-level')
-    if (zoomPill) {
-      zoomPill.textContent = `${Math.round(zoom * 100)}%`
-    }
-    const nativeZoomP = document.querySelector('[data-testid="zoom-controls"] p')
-    if (nativeZoomP && isGraphActive) {
-      nativeZoomP.textContent = `${Math.round(zoom * 100)}%`
+    const zoomText = `${Math.round(zoom * 100)}%`
+    if (zoomText !== lastRenderedZoomText) {
+      lastRenderedZoomText = zoomText
+      const zoomPill = overlayEl?.querySelector('#vs-zoom-level')
+      if (zoomPill) {
+        zoomPill.textContent = zoomText
+      }
+      const nativeZoomP = document.querySelector('[data-testid="zoom-controls"] p')
+      if (nativeZoomP && isGraphActive) {
+        nativeZoomP.textContent = zoomText
+      }
     }
   }
 
   function setupCanvasInteractions(viewport: HTMLElement): void {
+    let isZooming = false
+    let zoomIdleTimer: number | null = null
+    let wheelRafId: number | null = null
+    let pendingWheelFactor = 1
+    let pendingClientX = 0
+    let pendingClientY = 0
+
     viewport.addEventListener('mousedown', (e) => {
       const target = e.target as HTMLElement | null
       if (
@@ -4082,27 +4162,52 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       }
     })
 
+    let hoverRafId: number | null = null
+    let lastMouseClientX = 0
+    let lastMouseClientY = 0
+    let lastHoveredIfGroup: HTMLElement | null = null
+
     viewport.addEventListener('mousemove', (e) => {
-      // Glow innermost if-condition boundary under pointer
-      const allIfGroups = Array.from(viewport.querySelectorAll<HTMLElement>('.vs-graph-if-group'))
-      let innermostGroup: HTMLElement | null = null
-      let bestLevel = -1
-      let bestArea = Infinity
-      for (const g of allIfGroups) {
-        const r = g.getBoundingClientRect()
-        if (e.clientX >= r.left - 4 && e.clientX <= r.right + 4 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 4) {
-          const lvl = parseInt(g.getAttribute('data-if-level') || '0', 10)
-          const area = r.width * r.height
-          if (lvl > bestLevel || (lvl === bestLevel && area < bestArea)) {
-            bestLevel = lvl
-            bestArea = area
-            innermostGroup = g
+      if (isDragging || isZooming) return
+      lastMouseClientX = e.clientX
+      lastMouseClientY = e.clientY
+
+      if (hoverRafId === null) {
+        hoverRafId = window.requestAnimationFrame(() => {
+          hoverRafId = null
+          if (isDragging || isZooming) return
+          const vpRect = viewport.getBoundingClientRect()
+          const wx = (lastMouseClientX - vpRect.left - pan.x) / zoom
+          const wy = (lastMouseClientY - vpRect.top - pan.y) / zoom
+          const pad = 4 / zoom
+          const padTop = 12 / zoom
+
+          // Glow innermost if-condition boundary under pointer using world coords (zero layout reflow)
+          const allIfGroups = viewport.querySelectorAll<HTMLElement>('.vs-graph-if-group')
+          let innermostGroup: HTMLElement | null = null
+          let bestLevel = -1
+          let bestArea = Infinity
+          for (const g of allIfGroups) {
+            const gl = parseFloat(g.style.left) || 0
+            const gt = parseFloat(g.style.top) || 0
+            const gw = parseFloat(g.style.width) || 0
+            const gh = parseFloat(g.style.height) || 0
+            if (wx >= gl - pad && wx <= gl + gw + pad && wy >= gt - padTop && wy <= gt + gh + pad) {
+              const lvl = parseInt(g.getAttribute('data-if-level') || '0', 10)
+              const area = gw * gh
+              if (lvl > bestLevel || (lvl === bestLevel && area < bestArea)) {
+                bestLevel = lvl
+                bestArea = area
+                innermostGroup = g
+              }
+            }
           }
-        }
-      }
-      for (const g of allIfGroups) {
-        if (g === innermostGroup) g.classList.add('vs-if-group-hovered')
-        else g.classList.remove('vs-if-group-hovered')
+          if (innermostGroup !== lastHoveredIfGroup) {
+            if (lastHoveredIfGroup) lastHoveredIfGroup.classList.remove('vs-if-group-hovered')
+            if (innermostGroup) innermostGroup.classList.add('vs-if-group-hovered')
+            lastHoveredIfGroup = innermostGroup
+          }
+        })
       }
 
       if (lockedState) return
@@ -4118,6 +4223,14 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     })
 
     viewport.addEventListener('mouseleave', () => {
+      if (hoverRafId !== null) {
+        window.cancelAnimationFrame(hoverRafId)
+        hoverRafId = null
+      }
+      if (lastHoveredIfGroup) {
+        lastHoveredIfGroup.classList.remove('vs-if-group-hovered')
+        lastHoveredIfGroup = null
+      }
       viewport.querySelectorAll<HTMLElement>('.vs-graph-if-group.vs-if-group-hovered').forEach((g) => {
         g.classList.remove('vs-if-group-hovered')
       })
@@ -4132,11 +4245,30 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       'wheel',
       (e) => {
         e.preventDefault()
-        const rect = viewport.getBoundingClientRect()
-        const mouseX = e.clientX - rect.left
-        const mouseY = e.clientY - rect.top
-        const factor = Math.exp(-e.deltaY * 0.0018)
-        setZoom(zoom * factor, mouseX, mouseY)
+        pendingWheelFactor *= Math.exp(-e.deltaY * 0.0018)
+        pendingClientX = e.clientX
+        pendingClientY = e.clientY
+
+        isZooming = true
+        overlayEl?.classList.add('vs-is-zooming')
+        if (zoomIdleTimer !== null) window.clearTimeout(zoomIdleTimer)
+        zoomIdleTimer = window.setTimeout(() => {
+          isZooming = false
+          overlayEl?.classList.remove('vs-is-zooming')
+          zoomIdleTimer = null
+        }, 140)
+
+        if (wheelRafId === null) {
+          wheelRafId = window.requestAnimationFrame(() => {
+            wheelRafId = null
+            const factor = pendingWheelFactor
+            pendingWheelFactor = 1
+            const rect = viewport.getBoundingClientRect()
+            const mouseX = pendingClientX - rect.left
+            const mouseY = pendingClientY - rect.top
+            setZoom(zoom * factor, mouseX, mouseY)
+          })
+        }
       },
       { passive: false }
     )
@@ -4333,6 +4465,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (!currentGraphData || !overlayEl) return
     overlayEl.classList.remove('has-debug-hover')
     overlayEl.classList.toggle('vs-graph-overview-mode', zoom < OVERVIEW_ZOOM_THRESHOLD)
+    overlayEl.classList.toggle(
+      'vs-graph-large-flow',
+      currentGraphData.steps.length > 60 || currentGraphData.connections.length > 100
+    )
     const { trigger, steps } = currentGraphData
     const nodesLayer = overlayEl.querySelector('#vs-graph-nodes-layer') as HTMLElement
     nodesLayer.innerHTML = ''
@@ -4614,13 +4750,54 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (!nodesLayer) return
     const isOverview = zoom < OVERVIEW_ZOOM_THRESHOLD
 
+    // Batch-read all card dimensions and index groups once before writing any styles (avoids layout thrashing)
+    const allCards = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-card'))
+    const cardSizeMap = new Map<HTMLElement, { w: number; h: number }>()
+    const cardsByIfMember = new Map<string, HTMLElement[]>()
     const colCardsMap = new Map<number, HTMLElement[]>()
-    const cards = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-card[data-col]'))
-    for (const card of cards) {
-      const col = parseInt(card.getAttribute('data-col') || '0', 10)
-      if (!colCardsMap.has(col)) colCardsMap.set(col, [])
-      colCardsMap.get(col)!.push(card)
+    const indepLaneCards: HTMLElement[] = []
+
+    for (const card of allCards) {
+      cardSizeMap.set(card, { w: card.offsetWidth, h: card.offsetHeight })
+      const colAttr = card.getAttribute('data-col')
+      if (colAttr !== null) {
+        const col = parseInt(colAttr || '0', 10)
+        if (!colCardsMap.has(col)) colCardsMap.set(col, [])
+        colCardsMap.get(col)!.push(card)
+      }
+      if (card.getAttribute('data-independent') === 'true') {
+        indepLaneCards.push(card)
+      }
+      const memberAttr = card.getAttribute('data-if-member')
+      if (memberAttr) {
+        if (!cardsByIfMember.has(memberAttr)) cardsByIfMember.set(memberAttr, [])
+        cardsByIfMember.get(memberAttr)!.push(card)
+      }
     }
+
+    const getCardSize = (el: HTMLElement, defW: number, defH: number) => {
+      const s = cardSizeMap.get(el)
+      return { w: (s && s.w) || defW, h: (s && s.h) || defH }
+    }
+
+    const allIfGroups = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group'))
+    const topIfGroups: HTMLElement[] = []
+    const childGroupsByParent = new Map<string, HTMLElement[]>()
+    for (const g of allIfGroups) {
+      const parentSlug = g.getAttribute('data-parent-if-group')
+      if (!parentSlug) {
+        topIfGroups.push(g)
+      } else {
+        if (!childGroupsByParent.has(parentSlug)) childGroupsByParent.set(parentSlug, [])
+        childGroupsByParent.get(parentSlug)!.push(g)
+      }
+    }
+
+    const subLabelByGroup = new Map<string, HTMLElement>()
+    nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-if-sublabel[data-if-sublabel]').forEach((lbl) => {
+      const slug = lbl.getAttribute('data-if-sublabel')
+      if (slug) subLabelByGroup.set(slug, lbl)
+    })
 
     const hasSequentialFlow =
       currentGraphData.connections.some((c) => c.expression === 'sequential') ||
@@ -4639,12 +4816,12 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     if (lane) {
       const indepSectionY = baseStartY
       lane.style.top = `${indepSectionY}px`
-      const indepCards = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-card[data-independent="true"]'))
+      const indepCards = indepLaneCards
       const indepY = indepSectionY + 32
       let maxIndepHeight = 0
       for (const card of indepCards) {
         card.style.top = `${indepY}px`
-        maxIndepHeight = Math.max(maxIndepHeight, card.offsetHeight)
+        maxIndepHeight = Math.max(maxIndepHeight, getCardSize(card, 108, 108).h)
       }
       const laneHeight = Math.max(150, maxIndepHeight + 52)
       lane.style.height = `${laneHeight}px`
@@ -4652,15 +4829,14 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       depStartY = indepSectionY + laneHeight + arcClearance
     }
 
-    const topIfGroups = Array.from(nodesLayer.querySelectorAll<HTMLElement>('.vs-graph-if-group:not([data-parent-if-group])'))
     if (topIfGroups.length > 0) {
       const reflowIfGroupRecursive = (groupEl: HTMLElement, gx: number, gy: number): { width: number; height: number } => {
         const groupSlug = groupEl.getAttribute('data-if-group') || ''
-        const members = Array.from(nodesLayer.querySelectorAll<HTMLElement>(`.vs-graph-card[data-if-member="${groupSlug}"]`))
+        const members = cardsByIfMember.get(groupSlug) || []
         const condCard = members.find((m) => m.getAttribute('data-if-role') === 'condition')
         const depCards = members.filter((m) => m.hasAttribute('data-rel-col'))
         const indepCards = members.filter((m) => m.getAttribute('data-if-indep') === 'true')
-        const childGroups = Array.from(nodesLayer.querySelectorAll<HTMLElement>(`.vs-graph-if-group[data-parent-if-group="${groupSlug}"]`))
+        const childGroups = childGroupsByParent.get(groupSlug) || []
 
         groupEl.style.left = `${gx}px`
         groupEl.style.top = `${gy}px`
@@ -4671,8 +4847,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         if (hasSequentialFlow) {
           const gapY = isOverview ? 20 : 24
           const gapX = isOverview ? 24 : 32
-          const condW = condCard ? condCard.offsetWidth || (isOverview ? 128 : 224) : 0
-          const condH = condCard ? condCard.offsetHeight || (isOverview ? 128 : 224) : 0
+          const condSize = condCard ? getCardSize(condCard, isOverview ? 128 : 224, isOverview ? 128 : 224) : { w: 0, h: 0 }
+          const condW = condSize.w
+          const condH = condSize.h
 
           let curY = innerTop + (condCard ? condH + gapY : 0)
           const directCards = [...indepCards, ...depCards].sort(
@@ -4680,7 +4857,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           )
           let maxDirectW = 0
           for (const c of directCards) {
-            maxDirectW = Math.max(maxDirectW, c.offsetWidth || (isOverview ? 108 : 360))
+            maxDirectW = Math.max(maxDirectW, getCardSize(c, isOverview ? 108 : 360, isOverview ? 108 : 180).w)
           }
 
           let childRowWidth = 0
@@ -4705,10 +4882,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
           let stepY = innerTop + (condCard ? condH + gapY : 0)
           for (const c of directCards) {
-            const cw = c.offsetWidth || (isOverview ? 108 : 360)
-            c.style.left = `${gx + 28 + (contentWidth - cw) / 2}px`
+            const cSize = getCardSize(c, isOverview ? 108 : 360, isOverview ? 108 : 180)
+            c.style.left = `${gx + 28 + (contentWidth - cSize.w) / 2}px`
             c.style.top = `${stepY}px`
-            stepY += (c.offsetHeight || (isOverview ? 108 : 180)) + gapY
+            stepY += cSize.h + gapY
             groupMaxBottom = Math.max(groupMaxBottom, stepY - gapY)
           }
 
@@ -4735,16 +4912,17 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         }
 
         if (condCard) {
+          const condSize = getCardSize(condCard, isOverview ? 128 : 224, isOverview ? 128 : 224)
           condCard.style.left = `${gx + 28}px`
           condCard.style.top = `${innerTop}px`
-          groupMaxBottom = Math.max(groupMaxBottom, innerTop + condCard.offsetHeight)
-          groupMaxRight = Math.max(groupMaxRight, gx + 28 + condCard.offsetWidth)
+          groupMaxBottom = Math.max(groupMaxBottom, innerTop + condSize.h)
+          groupMaxRight = Math.max(groupMaxRight, gx + 28 + condSize.w)
         }
 
-        const innerStartX = gx + 28 + (condCard?.offsetWidth || (isOverview ? 128 : 224)) + (isOverview ? 48 : 80)
+        const innerStartX = gx + 28 + (condCard ? getCardSize(condCard, isOverview ? 128 : 224, isOverview ? 128 : 224).w : (isOverview ? 128 : 224)) + (isOverview ? 48 : 80)
         // Place Independent Steps ABOVE Dependent Steps inside the if-group
         let depInnerTop = innerTop
-        const subLabel = nodesLayer.querySelector<HTMLElement>(`.vs-graph-if-sublabel[data-if-sublabel="${groupSlug}"]`)
+        const subLabel = subLabelByGroup.get(groupSlug) || null
         if (indepCards.length > 0) {
           const indepLabelTop = innerTop
           if (subLabel) {
@@ -4755,11 +4933,12 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
           let indepMaxBottom = indepCardTop
           let ix = innerStartX
           for (const c of indepCards) {
+            const cSize = getCardSize(c, 360, 180)
             c.style.left = `${ix}px`
             c.style.top = `${indepCardTop}px`
-            ix += (c.offsetWidth || 360) + 28
-            indepMaxBottom = Math.max(indepMaxBottom, indepCardTop + c.offsetHeight)
-            groupMaxBottom = Math.max(groupMaxBottom, indepCardTop + c.offsetHeight)
+            ix += cSize.w + 28
+            indepMaxBottom = Math.max(indepMaxBottom, indepCardTop + cSize.h)
+            groupMaxBottom = Math.max(groupMaxBottom, indepCardTop + cSize.h)
             groupMaxRight = Math.max(groupMaxRight, ix - 28)
           }
           depInnerTop = indepMaxBottom + 24
@@ -4786,10 +4965,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
             let sy = depInnerTop
             let subMaxRight = subX
             for (const c of bucket.cards) {
+              const cSize = getCardSize(c, 360, 180)
               c.style.left = `${subX}px`
               c.style.top = `${sy}px`
-              sy += c.offsetHeight + 24
-              subMaxRight = Math.max(subMaxRight, subX + c.offsetWidth)
+              sy += cSize.h + 24
+              subMaxRight = Math.max(subMaxRight, subX + cSize.w)
               groupMaxBottom = Math.max(groupMaxBottom, sy - 24)
             }
             for (const cg of bucket.groups) {
@@ -4816,10 +4996,11 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
             let cy = depInnerTop
             let colRight = subX
             for (const c of list) {
+              const cSize = getCardSize(c, 360, 180)
               c.style.left = `${subX}px`
               c.style.top = `${cy}px`
-              cy += c.offsetHeight + 24
-              colRight = Math.max(colRight, subX + c.offsetWidth)
+              cy += cSize.h + 24
+              colRight = Math.max(colRight, subX + cSize.w)
             }
             depMaxBottom = Math.max(depMaxBottom, cy - 24)
             groupMaxRight = Math.max(groupMaxRight, colRight)
@@ -4865,12 +5046,12 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         let colMaxRight = currentX + defaultColW
 
         for (const card of colCards) {
-          const w = card.offsetWidth || defaultColW
-          const xOff = Math.max(0, (defaultColW - w) / 2)
+          const cSize = getCardSize(card, defaultColW, 180)
+          const xOff = Math.max(0, (defaultColW - cSize.w) / 2)
           card.style.left = `${currentX + xOff}px`
           card.style.top = `${colY}px`
-          colY += card.offsetHeight + (isOverview ? 24 : 32)
-          colMaxRight = Math.max(colMaxRight, currentX + xOff + w)
+          colY += cSize.h + (isOverview ? 24 : 32)
+          colMaxRight = Math.max(colMaxRight, currentX + xOff + cSize.w)
         }
 
         if (hasSequentialFlow) {
