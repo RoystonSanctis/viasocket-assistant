@@ -260,6 +260,7 @@ export function getEditorValue(editorId: string): string | null {
 interface MountedViewer {
   editor: any
   container: HTMLElement
+  resizeObserver?: ResizeObserver
 }
 
 const mountedViewers = new Map<string, MountedViewer>()
@@ -416,6 +417,20 @@ export function mountMonacoViewer(containerId: string, value: string, language =
 
     let lastAppliedH = 0
     let layoutRaf: number | null = null
+    const scheduleLayout = () => {
+      if (layoutRaf !== null) return
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = null
+        if (
+          container.isConnected &&
+          container.offsetWidth > 0 &&
+          container.offsetHeight > 0 &&
+          typeof editor.layout === 'function'
+        ) {
+          editor.layout()
+        }
+      })
+    }
     const updateHeight = () => {
       const lineCount = value.split('\n').length
       const dynamicH = Math.min(Math.max(lineCount * 20, 25), 360)
@@ -424,14 +439,7 @@ export function mountMonacoViewer(containerId: string, value: string, language =
       if (Math.abs(clamped - lastAppliedH) > 1) {
         lastAppliedH = clamped
         container.style.height = `${clamped}px`
-        if (layoutRaf === null) {
-          layoutRaf = requestAnimationFrame(() => {
-            layoutRaf = null
-            if (container.isConnected && typeof editor.layout === 'function') {
-              editor.layout()
-            }
-          })
-        }
+        scheduleLayout()
       }
     }
     updateHeight()
@@ -439,12 +447,33 @@ export function mountMonacoViewer(containerId: string, value: string, language =
       editor.onDidContentSizeChange(updateHeight)
     }
 
+    let lastObservedW = container.offsetWidth
+    let lastObservedH = container.offsetHeight
+    let resizeObserver: ResizeObserver | undefined
+    if (typeof ResizeObserver !== 'undefined') {
+      resizeObserver = new ResizeObserver((entries) => {
+        const rect = entries[0]?.contentRect
+        if (!rect) return
+        const w = Math.round(rect.width)
+        const h = Math.round(rect.height)
+        if (w > 0 && h > 0 && (Math.abs(w - lastObservedW) > 1 || Math.abs(h - lastObservedH) > 1)) {
+          lastObservedW = w
+          lastObservedH = h
+          scheduleLayout()
+        } else if (w === 0 || h === 0) {
+          lastObservedW = w
+          lastObservedH = h
+        }
+      })
+      resizeObserver.observe(container)
+    }
+
     const domNode = typeof editor.getDomNode === 'function' ? editor.getDomNode() : container.querySelector('.monaco-editor')
     if (domNode) {
       editors.set(domNode, editor)
     }
 
-    mountedViewers.set(containerId, { editor, container })
+    mountedViewers.set(containerId, { editor, container, resizeObserver })
     syncAllMonacoThemes()
     return true
   } catch {
@@ -472,6 +501,7 @@ export function disposeMonacoViewer(containerId: string): void {
   try {
     const existing = mountedViewers.get(containerId)
     if (existing) {
+      existing.resizeObserver?.disconnect()
       if (typeof existing.editor?.dispose === 'function') {
         existing.editor.dispose()
       }
