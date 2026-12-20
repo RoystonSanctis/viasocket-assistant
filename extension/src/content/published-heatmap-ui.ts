@@ -229,6 +229,16 @@ body.dark .vs-heatmap-action-btn.primary {
 [${APPLIED_ATTR}="1"] {
   transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease !important;
 }
+
+html.vs-heatmap-active .main-block,
+html.vs-heatmap-active .step-draggable-container,
+html.vs-heatmap-active .MuiCard-root[id] {
+  filter: none !important;
+}
+
+html.vs-heatmap-active .main-block > .MuiCard-root.absolute {
+  z-index: 5;
+}
 `
 
 const FLAME_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`
@@ -382,16 +392,17 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
 
   const savedStyles = new WeakMap<
     HTMLElement,
-    { borderColor: string; backgroundColor: string; boxShadow: string; opacity: string; position: string; overflow: string }
+    { borderColor: string; background: string; boxShadow: string; opacity: string; position: string; overflow: string }
   >()
 
   function clearHeatmapFromDom(): void {
+    document.documentElement.classList.remove('vs-heatmap-active')
     document.querySelectorAll<HTMLElement>(`.${BADGE_CLASS}`).forEach((el) => el.remove())
     document.querySelectorAll<HTMLElement>(`[${APPLIED_ATTR}="1"]`).forEach((el) => {
       const prev = savedStyles.get(el)
       if (prev) {
         el.style.borderColor = prev.borderColor
-        el.style.backgroundColor = prev.backgroundColor
+        el.style.background = prev.background
         el.style.boxShadow = prev.boxShadow
         el.style.opacity = prev.opacity
         el.style.position = prev.position
@@ -399,7 +410,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         savedStyles.delete(el)
       } else {
         el.style.borderColor = ''
-        el.style.backgroundColor = ''
+        el.style.background = ''
         el.style.boxShadow = ''
         el.style.opacity = ''
       }
@@ -407,32 +418,40 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     })
   }
 
-  function applyStyleToEl(el: HTMLElement, style: HeatStyle, ensureOverflowVisible = false): void {
+  function applyStyleToEl(
+    el: HTMLElement,
+    style: HeatStyle,
+    dark: boolean,
+    mode: 'step' | 'ifHeader'
+  ): void {
     if (!savedStyles.has(el)) {
       savedStyles.set(el, {
         borderColor: el.style.borderColor,
-        backgroundColor: el.style.backgroundColor,
+        background: el.style.background,
         boxShadow: el.style.boxShadow,
         opacity: el.style.opacity,
         position: el.style.position,
         overflow: el.style.overflow,
       })
     }
+    const baseBg = dark ? '#181c24' : '#ffffff'
     el.setAttribute(APPLIED_ATTR, '1')
     el.style.borderColor = style.borderColor
-    el.style.backgroundColor = style.bgColor
+    el.style.background =
+      mode === 'ifHeader'
+        ? baseBg
+        : `linear-gradient(${style.bgColor}, ${style.bgColor}), var(--col-background-paper, ${baseBg})`
     el.style.boxShadow = style.boxShadow
-    el.style.opacity = style.opacity
-    if (ensureOverflowVisible) {
-      if (!el.style.position && getComputedStyle(el).position === 'static') {
-        el.style.position = 'relative'
-      }
-      el.style.overflow = 'visible'
+    el.style.opacity = mode === 'ifHeader' ? '1' : style.opacity
+    if (!el.style.position && getComputedStyle(el).position === 'static') {
+      el.style.position = 'relative'
     }
+    el.style.overflow = 'visible'
   }
 
   function applyHeatmapToDom(data: HeatmapStatsData): void {
     if (!active || !isPublishedRoute() || dead) return
+    document.documentElement.classList.add('vs-heatmap-active')
     const dark = isDark()
     const total = data.totalLogs
 
@@ -442,6 +461,9 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     for (const card of cards) {
       const id = card.id
       if (!id) continue
+      // Skip hidden measurement duplicate inside .measure-wrapper; .main-block > .MuiCard-root.absolute is the visible IF/ELSE pill
+      if (card.closest('.measure-wrapper')) continue
+
       const stat: StepHeatmapStat = data.steps[id] || {
         runCount: 0,
         successCount: 0,
@@ -452,12 +474,12 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         avgTimeMs: 0,
       }
       const heat = computeHeatStyle(stat, dark)
-      const isIfContainerCard = card.classList.contains('absolute') && Boolean(card.closest('.main-block'))
+      const isIfHeaderCard = card.classList.contains('absolute') && Boolean(card.closest('.main-block'))
+      const mode = isIfHeaderCard ? 'ifHeader' : 'step'
 
-      applyStyleToEl(card, heat, !isIfContainerCard)
+      applyStyleToEl(card, heat, dark, mode)
 
-      // Avoid adding duplicate badge on the outer IF container card; put it on the header pill card
-      if (!isIfContainerCard && !badgedIds.has(id)) {
+      if (!badgedIds.has(id)) {
         badgedIds.add(id)
         let badge = card.querySelector<HTMLElement>(`:scope > .${BADGE_CLASS}`)
         if (!badge) {

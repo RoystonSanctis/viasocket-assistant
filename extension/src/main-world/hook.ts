@@ -1234,6 +1234,7 @@ function install(): void {
             else otherLogs++
 
             const vals = obj(tryParse(row.valsJson ?? row.vals))
+            const respSnap = obj(tryParse(row.responseSnapshotJsonData ?? row.responseSnapshot))
             const parsedErr = tryParse(row.errorMessage)
             const errorData = obj(parsedErr)
             const rawStepOrder = tryParse(row.stepOrderJsonData)
@@ -1246,7 +1247,8 @@ function install(): void {
               if (!id || seenInRun.has(id)) continue
 
               const stepType = typeof entry.type === 'string' ? entry.type : ''
-              if (stepType === 'ifBlock' && typeof vals[id] === 'boolean' && vals[id] === false) {
+              const branchVal = typeof respSnap[id] === 'boolean' ? respSnap[id] : vals[id]
+              if (stepType === 'ifBlock' && typeof branchVal === 'boolean' && branchVal === false) {
                 continue
               }
 
