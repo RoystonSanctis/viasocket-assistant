@@ -83,6 +83,11 @@ export function initBeautify(bridge: PageBridge): BeautifyController {
       const result = await bridge.editorAction(entry.id, 'check')
       if (result === null) return // the hook did not answer (yet); ask again on the next hover
       entry.checkedAt = Date.now()
+      if (result === 'read-only' || result === 'unsupported') {
+        const el = [...entries.entries()].find(([, v]) => v === entry)?.[0]
+        if (el) detach(el, entry)
+        return
+      }
       entry.button.toggleAttribute('data-ready', result === 'ready')
     } finally {
       entry.checking = false
@@ -202,10 +207,24 @@ export function initBeautify(bridge: PageBridge): BeautifyController {
     for (const [el, entry] of entries) {
       if (!el.isConnected || !entry.button.isConnected) detach(el, entry)
     }
+    if (window.location.pathname.includes('/logs')) {
+      for (const [el, entry] of [...entries]) detach(el, entry)
+      return
+    }
     for (const el of document.querySelectorAll<HTMLElement>('.monaco-editor')) {
       if (entries.has(el)) continue
       // Monaco's own nested editors (peek views) and diff editors are not the app's editors.
       if (el.parentElement?.closest('.monaco-editor') || el.closest('.monaco-diff-editor')) continue
+      // Skip read-only response / log / input viewers
+      if (
+        el.closest(
+          '.vs-monaco-viewer-box, .vs-input-panel-wrapper, .MuiAccordionDetails-root, [role="tabpanel"], [id*="tabpanel"], [data-testid*="response"], [data-testid*="console"], [data-testid*="payload"]'
+        )
+      ) {
+        continue
+      }
+      const ta = el.querySelector('textarea')
+      if (ta?.getAttribute('aria-readonly') === 'true' || ta?.hasAttribute('readonly')) continue
       attach(el)
     }
   }
