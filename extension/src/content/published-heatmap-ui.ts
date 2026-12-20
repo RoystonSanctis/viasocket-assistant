@@ -12,7 +12,7 @@ const CSS = `
   position: fixed;
   top: 100px;
   right: 20px;
-  z-index: 1200;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
