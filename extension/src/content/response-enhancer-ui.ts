@@ -834,7 +834,8 @@ function applyFlowTab(
 function buildInputDataCard(
   dataResult: StepInputDataResult | null,
   hostId: string,
-  onCopy: (text: string) => Promise<void> | void
+  onCopy: (text: string) => Promise<void> | void,
+  options?: { hideCopyButton?: boolean }
 ): { cardEl: HTMLElement; lineMap: Map<number, LineInfo>; rawJson: string } {
   const containerEl = document.createElement('div')
   containerEl.className = 'w-full flex flex-col'
@@ -876,7 +877,7 @@ function buildInputDataCard(
 
   headerEl.appendChild(titleWrap)
 
-  if (hasData) {
+  if (hasData && !options?.hideCopyButton) {
     const copyBtn = document.createElement('button')
     copyBtn.type = 'button'
     copyBtn.className = COPY_BTN_CLASS
@@ -1367,6 +1368,9 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
 
   function attachCopyResponseButton(state: EditorState): void {
     const { monacoEl } = state
+    if (window.location.pathname.includes('/logs')) {
+      return
+    }
 
     // Check if copy button already mounted or if inside input data panel (which has Copy Input)
     if (
@@ -1454,6 +1458,135 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
   }
 
   let flowState: FlowResponseState | null = null
+  let lastLogsHitId = ''
+  const logsHostIds = new Set<string>()
+  const logsPendingAcc = new WeakSet<HTMLElement>()
+  let logsCheckedAcc = new WeakSet<HTMLElement>()
+
+  function cleanupLogsInjections(): void {
+    for (const hostId of logsHostIds) {
+      bridge.disposeMonacoViewer(hostId)
+    }
+    logsHostIds.clear()
+    logsCheckedAcc = new WeakSet<HTMLElement>()
+    document.querySelectorAll('.vs-logs-input-col').forEach((el) => el.remove())
+    document.querySelectorAll<HTMLElement>('.vs-logs-response-shrunk').forEach((el) => {
+      el.classList.remove('vs-logs-response-shrunk')
+      el.style.removeProperty('width')
+      el.classList.add('w-full')
+      el.classList.remove('w-1/2')
+    })
+  }
+
+  async function enhanceLogsJsAccordion(accRoot: HTMLElement, row: HTMLElement): Promise<void> {
+    if (logsPendingAcc.has(accRoot) || logsCheckedAcc.has(accRoot) || dead) return
+    logsPendingAcc.add(accRoot)
+    try {
+      const summary = accRoot.querySelector<HTMLElement>('.MuiAccordionSummary-root')
+      if (!summary) return
+      const pSlug = summary.querySelector<HTMLElement>('p')?.textContent?.trim() || ''
+      const candidates = Array.from(summary.querySelectorAll<HTMLElement>('p, span, h6'))
+        .map((el) => el.textContent?.trim() || '')
+        .filter((t) => t && !/^(success|failed|true|false|payload|response)$/i.test(t) && !/at\s+\d{2}:\d{2}/.test(t))
+      const stepSlug = pSlug || candidates[0] || ''
+      if (!stepSlug) return
+      if (!bridge.ready) {
+        window.setTimeout(() => {
+          if (!dead) scanLogsStepAccordions()
+        }, 300)
+        return
+      }
+
+      let dataResult = await bridge.getStepInputData(undefined, undefined, stepSlug)
+      if ((!dataResult || !dataResult.hasInputData) && stepSlug.includes(' ')) {
+        dataResult = await bridge.getStepInputData(undefined, undefined, stepSlug.replace(/\s+/g, '_'))
+      }
+      if (dead || !accRoot.isConnected || !row.isConnected) return
+      if (dataResult !== null) {
+        logsCheckedAcc.add(accRoot)
+      }
+      if (!dataResult || (dataResult.source !== 'function' && dataResult.stepType !== 'function' && dataResult.stepType !== 'js')) {
+        return
+      }
+      if (row.querySelector('.vs-logs-input-col')) return
+
+      const hasData = Boolean(
+        dataResult.hasInputData &&
+        dataResult.inputData !== null &&
+        dataResult.inputData !== undefined &&
+        (typeof dataResult.inputData !== 'object' || Object.keys(dataResult.inputData as object).length > 0)
+      )
+      if (!hasData) return
+
+      const responseCol = row.firstElementChild as HTMLElement | null
+      if (!responseCol) return
+
+      const hostId = `vs-logs-input-monaco-${makeId()}`
+      const { cardEl, rawJson } = buildInputDataCard(
+        dataResult,
+        hostId,
+        async (textToCopy) => {
+          await copyText(textToCopy)
+        },
+        { hideCopyButton: true }
+      )
+      const titleEl = cardEl.querySelector<HTMLElement>('.MuiTypography-caption')
+      if (titleEl) titleEl.textContent = 'Input Data'
+
+      const inputCol = document.createElement('div')
+      inputCol.className = 'w-1/2 vs-logs-input-col'
+      inputCol.style.width = '50%'
+      inputCol.style.minWidth = '0'
+      inputCol.appendChild(cardEl)
+
+      responseCol.classList.remove('w-full')
+      responseCol.classList.add('w-1/2', 'vs-logs-response-shrunk')
+      responseCol.style.width = '50%'
+      responseCol.style.minWidth = '0'
+
+      row.insertBefore(inputCol, responseCol)
+
+      logsHostIds.add(hostId)
+      void bridge.mountMonacoViewer(hostId, rawJson, 'json')
+    } finally {
+      logsPendingAcc.delete(accRoot)
+    }
+  }
+
+  function scanLogsStepAccordions(): void {
+    if (!window.location.pathname.includes('/logs')) {
+      if (logsHostIds.size > 0 || document.querySelector('.vs-logs-input-col')) {
+        cleanupLogsInjections()
+      }
+      lastLogsHitId = ''
+      return
+    }
+    const currentHitId = new URLSearchParams(window.location.search).get('flowhitid') || ''
+    if (currentHitId !== lastLogsHitId) {
+      cleanupLogsInjections()
+      lastLogsHitId = currentHitId
+    }
+
+    const accordions = document.querySelectorAll<HTMLElement>('.MuiAccordion-root')
+    for (const acc of accordions) {
+      if (logsCheckedAcc.has(acc) || logsPendingAcc.has(acc)) continue
+      const summary = acc.querySelector<HTMLElement>('.MuiAccordionSummary-root')
+      if (!summary || summary.getAttribute('aria-expanded') !== 'true') continue
+      const row = acc.querySelector<HTMLElement>('.MuiAccordionDetails-root > div > div')
+      if (!row || row.querySelector('.vs-logs-input-col')) continue
+      // Skip steps that natively already render Input Data (e.g. Plugin/API steps)
+      if (row.children.length >= 2) {
+        logsCheckedAcc.add(acc)
+        continue
+      }
+      const firstHeader = row.firstElementChild?.firstElementChild?.textContent?.trim() || ''
+      if (/Input Data/i.test(firstHeader)) {
+        logsCheckedAcc.add(acc)
+        continue
+      }
+      void enhanceLogsJsAccordion(acc, row)
+    }
+  }
 
   async function refreshFlowInputData(state: FlowResponseState): Promise<void> {
     if (state.isRefreshing || dead) return
@@ -1668,6 +1801,7 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
     if (dead) return
 
     scanFlowResponseContainer()
+    scanLogsStepAccordions()
 
     // Clean up disconnected editors
     for (const [el, s] of editors) {
@@ -1714,10 +1848,21 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
   const handleGlobalScroll = (): void => {
     closeHoverPill()
   }
+  const handleLogsAccordionClick = (e: MouseEvent): void => {
+    if (!window.location.pathname.includes('/logs')) return
+    const summary = (e.target as HTMLElement | null)?.closest('.MuiAccordionSummary-root')
+    if (!summary) return
+    window.setTimeout(() => {
+      if (!dead) scanLogsStepAccordions()
+    }, 120)
+  }
   window.addEventListener('scroll', handleGlobalScroll, { capture: true, passive: true })
+  document.addEventListener('click', handleLogsAccordionClick, true)
 
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver((mutations) => {
     if (scanTimer !== undefined || dead) return
+    const hasRelevant = mutations.some((m) => !(m.target as HTMLElement | null)?.closest?.('.vs-monaco-viewer-box'))
+    if (!hasRelevant) return
     scanTimer = window.setTimeout(scan, SCAN_DELAY_MS)
   })
 
@@ -1729,6 +1874,7 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
       dead = true
       observer.disconnect()
       window.removeEventListener('scroll', handleGlobalScroll, { capture: true })
+      document.removeEventListener('click', handleLogsAccordionClick, true)
       if (scanTimer !== undefined) clearTimeout(scanTimer)
       if (hidePillTimer !== undefined) clearTimeout(hidePillTimer)
       closeHoverPill()
@@ -1740,6 +1886,7 @@ export function initResponseEnhancerUI(bridge: PageBridge): ResponseEnhancerCont
         flowState.inputWrapper.remove()
         flowState = null
       }
+      cleanupLogsInjections()
       for (const [el, s] of editors) {
         s.observer?.disconnect()
         el.closest('.flex.flex-col')?.querySelector(`.${COPY_BTN_CLASS}`)?.remove()

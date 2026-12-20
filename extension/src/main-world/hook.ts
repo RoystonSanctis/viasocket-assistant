@@ -587,11 +587,17 @@ function install(): void {
         }
       }
 
-      // Locate invocation data
+      // Locate invocation data (prefer selectedLog when viewing /logs or matching flowhitid)
       const invState = obj(obj(state.invocationV2)[scriptId])
-      let invData = obj(invState.invocationData)
+      const selectedInvData = obj(obj(obj(state.invocationV2)['selectedLog']).invocationData)
+      const urlFlowHitId = params.get('flowhitid') || ''
+      const isLogsRoute = window.location.pathname.includes('/logs')
+      let invData =
+        (isLogsRoute || (urlFlowHitId && selectedInvData.flowHitId === urlFlowHitId)) && Object.keys(selectedInvData).length > 0
+          ? selectedInvData
+          : obj(invState.invocationData)
       if (!Object.keys(invData).length) {
-        invData = obj(obj(obj(state.invocationV2)['selectedLog']).invocationData)
+        invData = selectedInvData
       }
       if (!Object.keys(invData).length) {
         for (const v of Object.values(obj(state.invocationV2))) {
@@ -739,8 +745,9 @@ function install(): void {
           (typeof block.code === 'string' && block.code) ||
           ''
 
-        const flowUsedFn = obj(obj(flowState.usedVariables).functions)
-        const pubUsedFn = obj(obj(flowState.publishUsedVariables).functions)
+        const scriptFlowObj = obj(flowState[scriptId])
+        const flowUsedFn = obj(obj(scriptFlowObj.usedVariables ?? flowState.usedVariables).functions)
+        const pubUsedFn = obj(obj(scriptFlowObj.publishUsedVariables ?? flowState.publishUsedVariables).functions)
         const flowFnVars = flowUsedFn[slugName] ?? flowUsedFn[stepId] ?? pubUsedFn[slugName] ?? pubUsedFn[stepId]
 
         const usedVarsFromRedux: string[] = [

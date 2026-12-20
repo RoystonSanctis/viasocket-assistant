@@ -402,7 +402,7 @@ export function mountMonacoViewer(containerId: string, value: string, language =
         lineNumbersMinChars: 3,
         minimap: { enabled: false },
         scrollBeyondLastLine: false,
-        automaticLayout: true,
+        automaticLayout: false,
         wordWrap: 'on',
         scrollbar: {
           alwaysConsumeMouseWheel: false,
@@ -414,12 +414,25 @@ export function mountMonacoViewer(containerId: string, value: string, language =
       }
     )
 
+    let lastAppliedH = 0
+    let layoutRaf: number | null = null
     const updateHeight = () => {
       const lineCount = value.split('\n').length
-      const dynamicH = Math.min(Math.max(lineCount * 20, 25), 400)
+      const dynamicH = Math.min(Math.max(lineCount * 20, 25), 360)
       const realH = typeof editor.getContentHeight === 'function' ? editor.getContentHeight() : dynamicH
-      const clamped = Math.min(Math.max(realH, 25), 400)
-      container.style.height = `${clamped}px`
+      const clamped = Math.min(Math.max(Math.ceil(realH), 25), 360)
+      if (Math.abs(clamped - lastAppliedH) > 1) {
+        lastAppliedH = clamped
+        container.style.height = `${clamped}px`
+        if (layoutRaf === null) {
+          layoutRaf = requestAnimationFrame(() => {
+            layoutRaf = null
+            if (container.isConnected && typeof editor.layout === 'function') {
+              editor.layout()
+            }
+          })
+        }
+      }
     }
     updateHeight()
     if (typeof editor.onDidContentSizeChange === 'function') {
