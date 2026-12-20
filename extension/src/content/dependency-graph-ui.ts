@@ -869,8 +869,8 @@ body[data-theme="dark"] .vs-graph-path.not-run:not(.highlighted):not(.highlighte
   opacity: 0.55 !important;
 }
 
-.vs-graph-path.not-run:hover,
-.vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+.vs-graph-path.not-run:hover:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
+.vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
 .vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output) {
   stroke: #f1f5f9 !important;
   stroke-width: 3px !important;
@@ -879,11 +879,11 @@ body[data-theme="dark"] .vs-graph-path.not-run:not(.highlighted):not(.highlighte
   filter: drop-shadow(0 0 6px rgba(241, 245, 249, 0.75)) !important;
 }
 
-.vs-theme-light .vs-graph-path.not-run:hover,
-.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+.vs-theme-light .vs-graph-path.not-run:hover:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
+.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
 .vs-theme-light .vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output),
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run:hover,
-#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run:hover:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
+#vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.highlighted:not(.highlighted-input):not(.highlighted-output):not(.locked-input):not(.locked-output),
 #vs-dependency-graph-overlay.vs-theme-light .vs-graph-path.not-run.locked:not(.locked-input):not(.locked-output) {
   stroke: #64748b !important;
   filter: drop-shadow(0 0 6px rgba(100, 116, 139, 0.6)) !important;
@@ -6785,8 +6785,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
               : 'vs-graph-path'
 
       if (isLocked) {
-        if (lockedState?.inConnIds?.includes(item.conn.id)) pathClass += ' locked-input'
-        if (lockedState?.outConnIds?.includes(item.conn.id)) pathClass += ' locked-output'
+        if (lockedState?.inConnIds?.includes(item.conn.id)) pathClass += ' highlighted-input locked-input'
+        if (lockedState?.outConnIds?.includes(item.conn.id)) pathClass += ' highlighted-output locked-output'
       }
 
       if (isNotRunConn) {
@@ -6894,6 +6894,15 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         selfCard?.classList.add('card-step-hovered')
       }
       showLockPill(lockedState.title, lockedState.subtitle)
+    } else if (hoveredStepInfo && graphViewMode === 'debug') {
+      highlightStepConnections(hoveredStepInfo.node)
+    } else if (hoveredKeyInfo && hoveredKeyInfo.conns.length > 0) {
+      highlightPortAndCurves(hoveredKeyInfo.portId, hoveredKeyInfo.type, hoveredKeyInfo.keyName, hoveredKeyInfo.stepTitle)
+    } else if (hoveredConn) {
+      highlightActivePath(hoveredConn)
+    } else {
+      svg.classList.remove('has-active-connection')
+      overlayEl.classList.remove('has-debug-hover')
     }
   }
 
