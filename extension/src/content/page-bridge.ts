@@ -64,7 +64,7 @@ export interface PageBridge {
     statusFilter?: 'success' | 'failed' | null
   }): Promise<Record<string, unknown> | null>
   /** Fetch aggregated per-step heatmap stats across available logs; null when unavailable */
-  getHeatmapStats(scriptId?: string): Promise<HeatmapStatsData | null>
+  getHeatmapStats(scriptId?: string, startPage?: number, maxPages?: number): Promise<HeatmapStatsData | null>
   /** Listen for flow structure changes (steps added/removed/reordered) from Redux */
   onFlowGraphChanged(callback: () => void): () => void
   /** Checks or beautifies the Monaco editor marked with EDITOR_ID_ATTR = editorId; null when the hook does not answer */
@@ -464,7 +464,7 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
         })
       })
     },
-    getHeatmapStats(scriptId?: string) {
+    getHeatmapStats(scriptId?: string, startPage?: number, maxPages?: number) {
       if (!hookReady) return Promise.resolve(null)
       const requestId = makeNonce()
       return new Promise<HeatmapStatsData | null>((resolve) => {
@@ -473,9 +473,9 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
           pendingHeatmapStats.delete(requestId)
           resolve(data)
         }
-        const timer = setTimeout(() => finish(null), 30_000)
+        const timer = setTimeout(() => finish(null), 45_000)
         pendingHeatmapStats.set(requestId, finish)
-        post({ type: 'get-heatmap-stats', requestId, scriptId })
+        post({ type: 'get-heatmap-stats', requestId, scriptId, startPage, maxPages })
       })
     },
     onFlowGraphChanged(callback: () => void): () => void {

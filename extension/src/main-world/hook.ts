@@ -1143,7 +1143,11 @@ function install(): void {
     }
   }
 
-  async function fetchHeatmapStats(msg: { scriptId?: string }): Promise<HeatmapStatsData | null> {
+  async function fetchHeatmapStats(msg: {
+    scriptId?: string
+    startPage?: number
+    maxPages?: number
+  }): Promise<HeatmapStatsData | null> {
     const store = findReduxStore()
     if (!store) return null
     try {
@@ -1167,16 +1171,20 @@ function install(): void {
       if (!orgId || !scriptId) return null
 
       const apiBase = location.hostname.includes('dev') ? 'https://dev-api.viasocket.com' : 'https://flow-api.viasocket.com'
-      const MAX_PAGES = 25
+      const startPage = Math.max(1, Math.floor(msg.startPage || 1))
+      const maxPages = Math.min(50, Math.max(1, Math.floor(msg.maxPages || 25)))
       const PAGE_LIMIT = 40
+      const CONCURRENCY = 5
       let totalLogs = 0
       let successLogs = 0
       let failedLogs = 0
-      let truncated = false
+      let otherLogs = 0
+      let hasMore = false
+      let pagesFetched = 0
 
       const acc = new Map<string, { runCount: number; successCount: number; errorCount: number; totalTimeMs: number }>()
 
-      for (let page = 1; page <= MAX_PAGES; page++) {
+      const fetchPage = async (page: number): Promise<unknown[] | null> => {
         const qs = new URLSearchParams({
           page: String(page),
           projectId,
@@ -1193,59 +1201,85 @@ function install(): void {
           method: 'GET',
           credentials: 'include',
         })
-        if (!res.ok) break
+        if (!res.ok) return null
         const body = obj(await res.json())
         const dataObj = obj(body.data)
-        const batch = Array.isArray(dataObj.finalResponse) ? dataObj.finalResponse : []
-        if (batch.length === 0) break
+        return Array.isArray(dataObj.finalResponse) ? dataObj.finalResponse : []
+      }
 
-        for (const item of batch) {
-          const row = obj(item)
-          totalLogs++
-          const rowStatus = typeof row.status === 'string' ? row.status.toLowerCase() : ''
-          if (rowStatus === 'success') successLogs++
-          else failedLogs++
+      for (let offset = 0; offset < maxPages; offset += CONCURRENCY) {
+        const batchPages: number[] = []
+        for (let k = 0; k < CONCURRENCY && offset + k < maxPages; k++) {
+          batchPages.push(startPage + offset + k)
+        }
+        const results = await Promise.all(batchPages.map((p) => fetchPage(p)))
+        let reachedEnd = false
+        for (const batch of results) {
+          if (batch === null) {
+            reachedEnd = true
+            break
+          }
+          pagesFetched++
+          if (batch.length === 0) {
+            reachedEnd = true
+            break
+          }
 
-          const vals = obj(tryParse(row.valsJson ?? row.vals))
-          const parsedErr = tryParse(row.errorMessage)
-          const errorData = obj(parsedErr)
-          const rawStepOrder = tryParse(row.stepOrderJsonData)
-          const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
+          for (const item of batch) {
+            const row = obj(item)
+            totalLogs++
+            const rowStatus = typeof row.status === 'string' ? row.status.toLowerCase() : ''
+            if (rowStatus === 'success') successLogs++
+            else if (rowStatus === 'failed' || rowStatus === 'error') failedLogs++
+            else otherLogs++
 
-          const seenInRun = new Set<string>()
-          for (const entryRaw of stepOrderList) {
-            const entry = obj(entryRaw)
-            const id = typeof entry.id === 'string' ? entry.id : ''
-            if (!id || seenInRun.has(id)) continue
+            const vals = obj(tryParse(row.valsJson ?? row.vals))
+            const parsedErr = tryParse(row.errorMessage)
+            const errorData = obj(parsedErr)
+            const rawStepOrder = tryParse(row.stepOrderJsonData)
+            const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
 
-            const stepType = typeof entry.type === 'string' ? entry.type : ''
-            if (stepType === 'ifBlock' && typeof vals[id] === 'boolean' && vals[id] === false) {
-              continue
+            const seenInRun = new Set<string>()
+            for (const entryRaw of stepOrderList) {
+              const entry = obj(entryRaw)
+              const id = typeof entry.id === 'string' ? entry.id : ''
+              if (!id || seenInRun.has(id)) continue
+
+              const stepType = typeof entry.type === 'string' ? entry.type : ''
+              if (stepType === 'ifBlock' && typeof vals[id] === 'boolean' && vals[id] === false) {
+                continue
+              }
+
+              seenInRun.add(id)
+              const statusNum = typeof entry.status === 'number' ? entry.status : 0
+              const hasStepErr =
+                entry.success === false ||
+                (typeof entry.status === 'string' && entry.status.toLowerCase() === 'failed') ||
+                statusNum >= 400 ||
+                errorData[id] !== undefined
+              const timeTaken = typeof entry.timeTaken === 'number' && entry.timeTaken >= 0 ? entry.timeTaken : 0
+
+              let cur = acc.get(id)
+              if (!cur) {
+                cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0 }
+                acc.set(id, cur)
+              }
+              cur.runCount++
+              if (hasStepErr) cur.errorCount++
+              else cur.successCount++
+              cur.totalTimeMs += timeTaken
             }
+          }
 
-            seenInRun.add(id)
-            const statusNum = typeof entry.status === 'number' ? entry.status : 0
-            const hasStepErr =
-              entry.success === false ||
-              (typeof entry.status === 'string' && entry.status.toLowerCase() === 'failed') ||
-              statusNum >= 400 ||
-              errorData[id] !== undefined
-            const timeTaken = typeof entry.timeTaken === 'number' && entry.timeTaken >= 0 ? entry.timeTaken : 0
-
-            let cur = acc.get(id)
-            if (!cur) {
-              cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0 }
-              acc.set(id, cur)
-            }
-            cur.runCount++
-            if (hasStepErr) cur.errorCount++
-            else cur.successCount++
-            cur.totalTimeMs += timeTaken
+          if (batch.length < PAGE_LIMIT) {
+            reachedEnd = true
+            break
           }
         }
-
-        if (batch.length < PAGE_LIMIT) break
-        if (page === MAX_PAGES) truncated = true
+        if (reachedEnd) break
+        if (offset + CONCURRENCY >= maxPages) {
+          hasMore = true
+        }
       }
 
       const steps: Record<string, StepHeatmapStat> = {}
@@ -1262,6 +1296,7 @@ function install(): void {
           successPct,
           errorPct,
           avgTimeMs,
+          totalTimeMs: cur.totalTimeMs,
         }
       }
 
@@ -1270,7 +1305,10 @@ function install(): void {
         totalLogs,
         successLogs,
         failedLogs,
-        ...(truncated ? { truncated: true } : {}),
+        otherLogs,
+        hasMore,
+        nextPage: hasMore ? startPage + pagesFetched : undefined,
+        truncated: hasMore,
         steps,
       }
     } catch {
@@ -2996,6 +3034,8 @@ function install(): void {
         type: 'get-heatmap-stats',
         requestId: inner.requestId.slice(0, 64),
         scriptId: typeof inner.scriptId === 'string' ? inner.scriptId : undefined,
+        startPage: typeof inner.startPage === 'number' ? inner.startPage : undefined,
+        maxPages: typeof inner.maxPages === 'number' ? inner.maxPages : undefined,
         nonce: inner.nonce,
       }
     }

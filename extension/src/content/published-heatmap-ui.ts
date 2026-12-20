@@ -156,6 +156,50 @@ body.dark .vs-heatmap-legend {
   flex-shrink: 0;
 }
 
+.vs-heatmap-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.vs-heatmap-action-btn {
+  flex: 1;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.vs-heatmap-action-btn:hover:not(:disabled) {
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.vs-heatmap-action-btn:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
+.vs-heatmap-action-btn.primary {
+  background: rgba(249, 115, 22, 0.14);
+  border-color: rgba(249, 115, 22, 0.45);
+  color: #ea580c;
+}
+
+.vs-theme-dark .vs-heatmap-action-btn.primary,
+html.dark .vs-heatmap-action-btn.primary,
+body.dark .vs-heatmap-action-btn.primary {
+  color: #fb923c;
+}
+
 .${BADGE_CLASS} {
   position: absolute;
   top: -10px;
@@ -272,9 +316,58 @@ export interface PublishedHeatmapController {
   destroy(): void
 }
 
+function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsData): HeatmapStatsData {
+  if (!base) return chunk
+  const totalLogs = base.totalLogs + chunk.totalLogs
+  const successLogs = base.successLogs + chunk.successLogs
+  const failedLogs = base.failedLogs + chunk.failedLogs
+  const otherLogs = (base.otherLogs || 0) + (chunk.otherLogs || 0)
+  const steps: Record<string, StepHeatmapStat> = {}
+
+  const allIds = new Set([...Object.keys(base.steps), ...Object.keys(chunk.steps)])
+  for (const id of allIds) {
+    const a = base.steps[id]
+    const b = chunk.steps[id]
+    const runCount = (a?.runCount || 0) + (b?.runCount || 0)
+    const successCount = (a?.successCount || 0) + (b?.successCount || 0)
+    const errorCount = (a?.errorCount || 0) + (b?.errorCount || 0)
+    const totalTimeMs =
+      (a?.totalTimeMs ?? (a ? a.avgTimeMs * a.runCount : 0)) +
+      (b?.totalTimeMs ?? (b ? b.avgTimeMs * b.runCount : 0))
+    const volumePct = totalLogs > 0 ? Math.min(100, Math.round((runCount / totalLogs) * 100)) : 0
+    const errorPct = runCount > 0 ? Math.round((errorCount / runCount) * 100) : 0
+    const successPct = runCount > 0 ? Math.max(0, 100 - errorPct) : 0
+    const avgTimeMs = runCount > 0 ? Math.round(totalTimeMs / runCount) : 0
+    steps[id] = {
+      runCount,
+      successCount,
+      errorCount,
+      volumePct,
+      successPct,
+      errorPct,
+      avgTimeMs,
+      totalTimeMs,
+    }
+  }
+
+  return {
+    scriptId: chunk.scriptId,
+    totalLogs,
+    successLogs,
+    failedLogs,
+    otherLogs,
+    hasMore: chunk.hasMore,
+    nextPage: chunk.nextPage,
+    truncated: chunk.hasMore,
+    steps,
+  }
+}
+
 export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapController {
   let active = false
   let loading = false
+  let loadingAll = false
+  let cancelLoadAll = false
   let dead = false
   let statsCache: { scriptId: string; data: HeatmapStatsData; ts: number } | null = null
   let applyTimer: number | undefined
@@ -446,8 +539,13 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       const summary = document.createElement('div')
       summary.className = 'vs-heatmap-summary-row'
       const okPct = data.totalLogs > 0 ? Math.round((data.successLogs / data.totalLogs) * 100) : 0
-      const errPct = data.totalLogs > 0 ? Math.max(0, 100 - okPct) : 0
-      summary.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ ${okPct}% ok (${data.successLogs})</span><span style="color:#dc2626;font-weight:600;">✗ ${errPct}% err (${data.failedLogs})</span>`
+      const errPct = data.totalLogs > 0 ? Math.round((data.failedLogs / data.totalLogs) * 100) : 0
+      const otherCount = data.otherLogs || 0
+      const otherPct = data.totalLogs > 0 ? Math.max(0, 100 - okPct - errPct) : 0
+      summary.innerHTML =
+        `<span style="color:#16a34a;font-weight:600;">✓ ${okPct}% ok (${data.successLogs})</span>` +
+        `<span style="color:#dc2626;font-weight:600;">✗ ${errPct}% err (${data.failedLogs})</span>` +
+        (otherCount > 0 ? `<span style="color:#64748b;font-weight:600;">• ${otherPct}% other (${otherCount})</span>` : '')
       legend.appendChild(summary)
 
       const bar = document.createElement('div')
@@ -464,7 +562,86 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       errNote.innerHTML = '<span class="vs-heatmap-error-dot"></span><span>Red highlight = step has errors (% shown on badge)</span>'
       legend.appendChild(errNote)
 
+      if (data.hasMore || loadingAll) {
+        const actions = document.createElement('div')
+        actions.className = 'vs-heatmap-actions'
+
+        const moreBtn = document.createElement('button')
+        moreBtn.type = 'button'
+        moreBtn.className = 'vs-heatmap-action-btn'
+        moreBtn.disabled = loading || loadingAll
+        moreBtn.textContent = loading && !loadingAll ? 'Loading…' : 'Load +1,000'
+        moreBtn.title = 'Fetch next 1,000 logs and merge into Heat Map'
+        moreBtn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          void loadMoreChunk()
+        })
+        actions.appendChild(moreBtn)
+
+        const allBtn = document.createElement('button')
+        allBtn.type = 'button'
+        allBtn.className = 'vs-heatmap-action-btn primary'
+        allBtn.textContent = loadingAll ? 'Stop' : 'Analyze All'
+        allBtn.title = loadingAll ? 'Stop loading remaining logs' : 'Paginate through all available logs'
+        allBtn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          if (loadingAll) {
+            cancelLoadAll = true
+          } else {
+            void loadAllRemaining()
+          }
+        })
+        actions.appendChild(allBtn)
+
+        legend.appendChild(actions)
+      }
+
       wrap.appendChild(legend)
+    }
+  }
+
+  async function loadMoreChunk(): Promise<boolean> {
+    if (dead || !active || !isPublishedRoute() || loading) return false
+    const scriptId = getScriptIdFromPath()
+    if (!scriptId) return false
+    const cur = statsCache && statsCache.scriptId === scriptId ? statsCache.data : null
+    if (!cur?.hasMore || !cur.nextPage) return false
+
+    loading = true
+    renderControls()
+    try {
+      const chunk = await bridge.getHeatmapStats(scriptId, cur.nextPage, 25)
+      if (dead || !active || !isPublishedRoute()) return false
+      if (chunk) {
+        const merged = mergeHeatmapStats(cur, chunk)
+        statsCache = { scriptId, data: merged, ts: Date.now() }
+        renderControls()
+        applyHeatmapToDom(merged)
+        return Boolean(merged.hasMore)
+      }
+      return false
+    } finally {
+      loading = false
+      renderControls()
+    }
+  }
+
+  async function loadAllRemaining(): Promise<void> {
+    if (loadingAll || loading) return
+    loadingAll = true
+    cancelLoadAll = false
+    renderControls()
+    try {
+      while (!dead && active && isPublishedRoute() && !cancelLoadAll) {
+        const hasMore = await loadMoreChunk()
+        if (!hasMore) break
+      }
+    } finally {
+      loadingAll = false
+      cancelLoadAll = false
+      renderControls()
     }
   }
 
@@ -480,10 +657,11 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       return
     }
 
+    cancelLoadAll = true
     loading = true
     renderControls()
     try {
-      const data = await bridge.getHeatmapStats(scriptId)
+      const data = await bridge.getHeatmapStats(scriptId, 1, 25)
       if (dead || !active || !isPublishedRoute()) return
       if (data) {
         statsCache = { scriptId, data, ts: Date.now() }
@@ -497,9 +675,11 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
   }
 
   async function toggleHeatmap(): Promise<void> {
-    if (loading) return
+    if (loading && !loadingAll) return
     active = !active
     if (!active) {
+      cancelLoadAll = true
+      loadingAll = false
       clearHeatmapFromDom()
       renderControls()
       return

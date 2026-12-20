@@ -298,6 +298,7 @@ export interface StepHeatmapStat {
   successPct: number
   errorPct: number
   avgTimeMs: number
+  totalTimeMs?: number
 }
 
 export interface HeatmapStatsData {
@@ -305,6 +306,9 @@ export interface HeatmapStatsData {
   totalLogs: number
   successLogs: number
   failedLogs: number
+  otherLogs?: number
+  hasMore?: boolean
+  nextPage?: number
   truncated?: boolean
   steps: Record<string, StepHeatmapStat>
 }
@@ -364,8 +368,8 @@ export type ContentToPageMsg =
       filter: Record<string, unknown>
       statusFilter?: 'success' | 'failed' | null
     }
-  /** Fetch aggregated per-step heatmap stats across available logs; answered with heatmap-stats-response */
-  | { type: 'get-heatmap-stats'; requestId: string; scriptId?: string }
+  /** Fetch aggregated per-step heatmap stats across available logs (paginated); answered with heatmap-stats-response */
+  | { type: 'get-heatmap-stats'; requestId: string; scriptId?: string; startPage?: number; maxPages?: number }
   /** Set a field value in the open step panel via React fiber/Redux */
   | { type: 'set-field-value'; requestId: string; fieldLabel: string; value: string; clickSave?: boolean }
   /** The Beautify button: check or format the Monaco editor marked with EDITOR_ID_ATTR; answered with editor-action-response */
