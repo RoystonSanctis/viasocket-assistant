@@ -14,6 +14,7 @@ import {
   type StepContextData,
   type StepInputDataResult,
   type FlowGraphData,
+  type HeatmapStatsData,
 } from '../shared/messages'
 import type { ObservedEvent } from '../shared/observed'
 import { ERROR_TEXT_MAX, isObj, isObservedKind, PATH_MAX, SLUG_MAX } from '../shared/classify'
@@ -62,6 +63,8 @@ export interface PageBridge {
     filter: Record<string, unknown>
     statusFilter?: 'success' | 'failed' | null
   }): Promise<Record<string, unknown> | null>
+  /** Fetch aggregated per-step heatmap stats across available logs; null when unavailable */
+  getHeatmapStats(scriptId?: string): Promise<HeatmapStatsData | null>
   /** Listen for flow structure changes (steps added/removed/reordered) from Redux */
   onFlowGraphChanged(callback: () => void): () => void
   /** Checks or beautifies the Monaco editor marked with EDITOR_ID_ATTR = editorId; null when the hook does not answer */
@@ -220,6 +223,7 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
   const pendingGraphData = new Map<string, (data: FlowGraphData | null) => void>()
   const pendingLogExport = new Map<string, (data: Record<string, unknown> | null) => void>()
   const pendingFilteredLogsExport = new Map<string, (data: Record<string, unknown> | null) => void>()
+  const pendingHeatmapStats = new Map<string, (data: HeatmapStatsData | null) => void>()
   const pendingEditor = new Map<string, (result: EditorActionResult | null) => void>()
   const pendingEditorText = new Map<string, (text: string | null) => void>()
   const pendingEditorInsert = new Map<string, (success: boolean) => void>()
@@ -300,6 +304,11 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
       case 'filtered-logs-export-response': {
         const handler = typeof inner.requestId === 'string' ? pendingFilteredLogsExport.get(inner.requestId) : undefined
         if (handler) handler(isObj(inner.data) ? inner.data : null)
+        break
+      }
+      case 'heatmap-stats-response': {
+        const handler = typeof inner.requestId === 'string' ? pendingHeatmapStats.get(inner.requestId) : undefined
+        if (handler) handler(isObj(inner.data) ? (inner.data as unknown as HeatmapStatsData) : null)
         break
       }
       case 'editor-action-response': {
@@ -453,6 +462,20 @@ export function createPageBridge(opts: PageBridgeOptions): PageBridge {
           filter: params.filter,
           statusFilter: params.statusFilter ?? null,
         })
+      })
+    },
+    getHeatmapStats(scriptId?: string) {
+      if (!hookReady) return Promise.resolve(null)
+      const requestId = makeNonce()
+      return new Promise<HeatmapStatsData | null>((resolve) => {
+        const finish = (data: HeatmapStatsData | null) => {
+          clearTimeout(timer)
+          pendingHeatmapStats.delete(requestId)
+          resolve(data)
+        }
+        const timer = setTimeout(() => finish(null), 30_000)
+        pendingHeatmapStats.set(requestId, finish)
+        post({ type: 'get-heatmap-stats', requestId, scriptId })
       })
     },
     onFlowGraphChanged(callback: () => void): () => void {

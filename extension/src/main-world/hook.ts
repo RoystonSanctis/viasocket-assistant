@@ -23,6 +23,8 @@ import {
   type FlowGraphData,
   type FlowGraphNode,
   type FlowStepStatus,
+  type HeatmapStatsData,
+  type StepHeatmapStat,
   type FlowGraphPort,
   type FlowGraphConnection,
 } from '../shared/messages'
@@ -1135,6 +1137,141 @@ function install(): void {
         totalLogs: formattedLogs.length,
         ...(truncated ? { truncated: true } : {}),
         logs: formattedLogs,
+      }
+    } catch {
+      return null
+    }
+  }
+
+  async function fetchHeatmapStats(msg: { scriptId?: string }): Promise<HeatmapStatsData | null> {
+    const store = findReduxStore()
+    if (!store) return null
+    try {
+      const obj = (v: unknown): Record<string, unknown> =>
+        v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {}
+      const tryParse = (v: unknown): unknown => {
+        if (typeof v !== 'string') return v
+        try {
+          return JSON.parse(v)
+        } catch {
+          return v
+        }
+      }
+      const state = store.getState()
+      const flowState = obj(state.flowJsonV2)
+      const pathMatch = window.location.pathname.match(/\/projects\/([^/]+)\/([^/]+)\/workflow\/([^/]+)/)
+      const orgId = pathMatch?.[1] || String(obj(state.appInfo).currentOrgId || '')
+      const projectId = pathMatch?.[2] || String(obj(state.appInfo).currentProjectId || '')
+      const rawScriptId = msg.scriptId || (typeof flowState.currentScriptId === 'string' ? flowState.currentScriptId : '')
+      const scriptId = rawScriptId || pathMatch?.[3] || ''
+      if (!orgId || !scriptId) return null
+
+      const apiBase = location.hostname.includes('dev') ? 'https://dev-api.viasocket.com' : 'https://flow-api.viasocket.com'
+      const MAX_PAGES = 25
+      const PAGE_LIMIT = 40
+      let totalLogs = 0
+      let successLogs = 0
+      let failedLogs = 0
+      let truncated = false
+
+      const acc = new Map<string, { runCount: number; successCount: number; errorCount: number; totalTimeMs: number }>()
+
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const qs = new URLSearchParams({
+          page: String(page),
+          projectId,
+          search: 'scriptId',
+          limit: String(PAGE_LIMIT),
+          key: '',
+          advanced: 'false',
+          inProject: 'false',
+          filter: '{}',
+          getCount: 'false',
+          scriptId,
+        })
+        const res = await fetch(`${apiBase}/logs/orgId/${encodeURIComponent(orgId)}?${qs.toString()}`, {
+          method: 'GET',
+          credentials: 'include',
+        })
+        if (!res.ok) break
+        const body = obj(await res.json())
+        const dataObj = obj(body.data)
+        const batch = Array.isArray(dataObj.finalResponse) ? dataObj.finalResponse : []
+        if (batch.length === 0) break
+
+        for (const item of batch) {
+          const row = obj(item)
+          totalLogs++
+          const rowStatus = typeof row.status === 'string' ? row.status.toLowerCase() : ''
+          if (rowStatus === 'success') successLogs++
+          else failedLogs++
+
+          const vals = obj(tryParse(row.valsJson ?? row.vals))
+          const parsedErr = tryParse(row.errorMessage)
+          const errorData = obj(parsedErr)
+          const rawStepOrder = tryParse(row.stepOrderJsonData)
+          const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
+
+          const seenInRun = new Set<string>()
+          for (const entryRaw of stepOrderList) {
+            const entry = obj(entryRaw)
+            const id = typeof entry.id === 'string' ? entry.id : ''
+            if (!id || seenInRun.has(id)) continue
+
+            const stepType = typeof entry.type === 'string' ? entry.type : ''
+            if (stepType === 'ifBlock' && typeof vals[id] === 'boolean' && vals[id] === false) {
+              continue
+            }
+
+            seenInRun.add(id)
+            const statusNum = typeof entry.status === 'number' ? entry.status : 0
+            const hasStepErr =
+              entry.success === false ||
+              (typeof entry.status === 'string' && entry.status.toLowerCase() === 'failed') ||
+              statusNum >= 400 ||
+              errorData[id] !== undefined
+            const timeTaken = typeof entry.timeTaken === 'number' && entry.timeTaken >= 0 ? entry.timeTaken : 0
+
+            let cur = acc.get(id)
+            if (!cur) {
+              cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0 }
+              acc.set(id, cur)
+            }
+            cur.runCount++
+            if (hasStepErr) cur.errorCount++
+            else cur.successCount++
+            cur.totalTimeMs += timeTaken
+          }
+        }
+
+        if (batch.length < PAGE_LIMIT) break
+        if (page === MAX_PAGES) truncated = true
+      }
+
+      const steps: Record<string, StepHeatmapStat> = {}
+      for (const [id, cur] of acc.entries()) {
+        const volumePct = totalLogs > 0 ? Math.min(100, Math.round((cur.runCount / totalLogs) * 100)) : 0
+        const errorPct = cur.runCount > 0 ? Math.round((cur.errorCount / cur.runCount) * 100) : 0
+        const successPct = cur.runCount > 0 ? Math.max(0, 100 - errorPct) : 0
+        const avgTimeMs = cur.runCount > 0 ? Math.round(cur.totalTimeMs / cur.runCount) : 0
+        steps[id] = {
+          runCount: cur.runCount,
+          successCount: cur.successCount,
+          errorCount: cur.errorCount,
+          volumePct,
+          successPct,
+          errorPct,
+          avgTimeMs,
+        }
+      }
+
+      return {
+        scriptId,
+        totalLogs,
+        successLogs,
+        failedLogs,
+        ...(truncated ? { truncated: true } : {}),
+        steps,
       }
     } catch {
       return null
@@ -2854,6 +2991,14 @@ function install(): void {
         nonce: inner.nonce,
       }
     }
+    if (inner.type === 'get-heatmap-stats' && typeof inner.requestId === 'string') {
+      return {
+        type: 'get-heatmap-stats',
+        requestId: inner.requestId.slice(0, 64),
+        scriptId: typeof inner.scriptId === 'string' ? inner.scriptId : undefined,
+        nonce: inner.nonce,
+      }
+    }
     if (
       inner.type === 'editor-action' &&
       typeof inner.requestId === 'string' &&
@@ -3005,6 +3150,12 @@ function install(): void {
       if (msg.type === 'get-filtered-logs-export') {
         void fetchFilteredLogsExport(msg).then((data) => {
           post({ type: 'filtered-logs-export-response', requestId: msg.requestId, data })
+        })
+        return
+      }
+      if (msg.type === 'get-heatmap-stats') {
+        void fetchHeatmapStats(msg).then((data) => {
+          post({ type: 'heatmap-stats-response', requestId: msg.requestId, data })
         })
         return
       }

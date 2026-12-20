@@ -290,6 +290,25 @@ export interface StepContextData {
 // string payloads, without checking origin. So every message is wrapped in ONE namespaced key and is never a string.
 export const PAGE_KEY = '__vsAssistant'
 
+export interface StepHeatmapStat {
+  runCount: number
+  successCount: number
+  errorCount: number
+  volumePct: number
+  successPct: number
+  errorPct: number
+  avgTimeMs: number
+}
+
+export interface HeatmapStatsData {
+  scriptId: string
+  totalLogs: number
+  successLogs: number
+  failedLogs: number
+  truncated?: boolean
+  steps: Record<string, StepHeatmapStat>
+}
+
 export type PageToContentMsg =
   | { type: 'hook-ready' }
   | { type: 'observed'; event: ObservedEvent }
@@ -302,6 +321,7 @@ export type PageToContentMsg =
   | { type: 'flow-graph-data-response'; requestId: string; data: FlowGraphData | null }
   | { type: 'log-export-response'; requestId: string; data: Record<string, unknown> | null }
   | { type: 'filtered-logs-export-response'; requestId: string; data: Record<string, unknown> | null }
+  | { type: 'heatmap-stats-response'; requestId: string; data: HeatmapStatsData | null }
   | { type: 'editor-action-response'; requestId: string; result: EditorActionResult }
   | { type: 'editor-insert-response'; requestId: string; success: boolean }
   | { type: 'add-dynamic-variable-response'; requestId: string; success: boolean }
@@ -344,6 +364,8 @@ export type ContentToPageMsg =
       filter: Record<string, unknown>
       statusFilter?: 'success' | 'failed' | null
     }
+  /** Fetch aggregated per-step heatmap stats across available logs; answered with heatmap-stats-response */
+  | { type: 'get-heatmap-stats'; requestId: string; scriptId?: string }
   /** Set a field value in the open step panel via React fiber/Redux */
   | { type: 'set-field-value'; requestId: string; fieldLabel: string; value: string; clickSave?: boolean }
   /** The Beautify button: check or format the Monaco editor marked with EDITOR_ID_ATTR; answered with editor-action-response */

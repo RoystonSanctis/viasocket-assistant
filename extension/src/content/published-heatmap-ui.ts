@@ -1,0 +1,552 @@
+import type { PageBridge } from './page-bridge'
+import type { HeatmapStatsData, StepHeatmapStat } from '../shared/messages'
+
+const STYLE_ID = 'vs-published-heatmap-styles'
+const TOGGLE_WRAP_ID = 'vs-published-heatmap-wrap'
+const BADGE_CLASS = 'vs-heatmap-badge'
+const APPLIED_ATTR = 'data-vs-heatmap'
+const CACHE_TTL_MS = 60_000
+
+const CSS = `
+#${TOGGLE_WRAP_ID} {
+  position: fixed;
+  top: 100px;
+  right: 20px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  pointer-events: none;
+}
+
+#${TOGGLE_WRAP_ID} > * {
+  pointer-events: auto;
+}
+
+.vs-heatmap-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 9999px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2937;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  backdrop-filter: blur(8px);
+  transition: all 0.16s ease;
+}
+
+.vs-heatmap-toggle-btn:hover {
+  border-color: rgba(249, 115, 22, 0.55);
+  box-shadow: 0 4px 14px rgba(249, 115, 22, 0.16);
+}
+
+.vs-heatmap-toggle-btn.active {
+  background: linear-gradient(135deg, #f97316, #ea580c);
+  color: #ffffff;
+  border-color: #ea580c;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.34);
+}
+
+.vs-heatmap-toggle-btn.loading {
+  opacity: 0.78;
+  cursor: wait;
+}
+
+.vs-theme-dark .vs-heatmap-toggle-btn:not(.active),
+html.dark .vs-heatmap-toggle-btn:not(.active),
+body.dark .vs-heatmap-toggle-btn:not(.active) {
+  background: rgba(24, 28, 36, 0.92);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.vs-heatmap-legend {
+  width: 248px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.24);
+  background: rgba(255, 255, 255, 0.95);
+  color: #1f2937;
+  font-size: 11.5px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.vs-theme-dark .vs-heatmap-legend,
+html.dark .vs-heatmap-legend,
+body.dark .vs-heatmap-legend {
+  background: rgba(22, 26, 34, 0.95);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.vs-heatmap-legend-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.vs-heatmap-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: inherit;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.vs-heatmap-refresh-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.14);
+}
+
+.vs-heatmap-summary-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  opacity: 0.88;
+}
+
+.vs-heatmap-scale-bar {
+  height: 7px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #64748b 0%, #38bdf8 28%, #f59e0b 65%, #ef4444 100%);
+  margin-bottom: 4px;
+}
+
+.vs-heatmap-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+.vs-heatmap-error-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 7px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
+  font-size: 10.5px;
+}
+
+.vs-heatmap-error-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+  flex-shrink: 0;
+}
+
+.${BADGE_CLASS} {
+  position: absolute;
+  top: -10px;
+  right: 8px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.${BADGE_CLASS} .vs-hm-err {
+  padding-left: 4px;
+  border-left: 1px solid rgba(255, 255, 255, 0.45);
+  color: #fee2e2;
+}
+
+[${APPLIED_ATTR}="1"] {
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease !important;
+}
+`
+
+const FLAME_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`
+const REFRESH_SVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`
+
+function isPublishedRoute(): boolean {
+  return /\/workflow\/[^/]+\/published\b/.test(window.location.pathname)
+}
+
+function getScriptIdFromPath(): string | undefined {
+  const m = window.location.pathname.match(/\/workflow\/([^/]+)/)
+  return m?.[1]
+}
+
+function isDark(): boolean {
+  const root = document.documentElement
+  const body = document.body
+  return (
+    root.classList.contains('vs-theme-dark') ||
+    root.classList.contains('dark') ||
+    body?.classList.contains('dark') ||
+    root.getAttribute('data-theme') === 'dark'
+  )
+}
+
+interface HeatStyle {
+  borderColor: string
+  bgColor: string
+  boxShadow: string
+  badgeBg: string
+  opacity: string
+}
+
+function computeHeatStyle(stat: StepHeatmapStat, dark: boolean): HeatStyle {
+  if (stat.runCount === 0) {
+    return {
+      borderColor: dark ? 'rgba(148, 163, 184, 0.35)' : 'rgba(148, 163, 184, 0.55)',
+      bgColor: dark ? 'rgba(100, 116, 139, 0.14)' : 'rgba(241, 245, 249, 0.85)',
+      boxShadow: 'none',
+      badgeBg: '#64748b',
+      opacity: '0.68',
+    }
+  }
+
+  if (stat.errorCount > 0) {
+    const intensity = Math.min(0.28, 0.12 + (stat.errorPct / 100) * 0.16)
+    return {
+      borderColor: '#ef4444',
+      bgColor: dark ? `rgba(239, 68, 68, ${intensity})` : `rgba(239, 68, 68, ${intensity * 0.85})`,
+      boxShadow: '0 0 0 1px rgba(239, 68, 68, 0.35), 0 4px 14px rgba(239, 68, 68, 0.18)',
+      badgeBg: '#dc2626',
+      opacity: '1',
+    }
+  }
+
+  const pct = stat.volumePct
+  if (pct <= 33) {
+    return {
+      borderColor: '#0ea5e9',
+      bgColor: dark ? 'rgba(14, 165, 233, 0.14)' : 'rgba(14, 165, 233, 0.09)',
+      boxShadow: '0 0 0 1px rgba(14, 165, 233, 0.28)',
+      badgeBg: '#0284c7',
+      opacity: '1',
+    }
+  }
+  if (pct <= 66) {
+    return {
+      borderColor: '#f59e0b',
+      bgColor: dark ? 'rgba(245, 158, 11, 0.16)' : 'rgba(245, 158, 11, 0.10)',
+      boxShadow: '0 0 0 1px rgba(245, 158, 11, 0.32)',
+      badgeBg: '#d97706',
+      opacity: '1',
+    }
+  }
+  return {
+    borderColor: '#f97316',
+    bgColor: dark ? 'rgba(249, 115, 22, 0.20)' : 'rgba(249, 115, 22, 0.13)',
+    boxShadow: '0 0 0 1px rgba(249, 115, 22, 0.38), 0 4px 12px rgba(249, 115, 22, 0.16)',
+    badgeBg: '#ea580c',
+    opacity: '1',
+  }
+}
+
+export interface PublishedHeatmapController {
+  destroy(): void
+}
+
+export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapController {
+  let active = false
+  let loading = false
+  let dead = false
+  let statsCache: { scriptId: string; data: HeatmapStatsData; ts: number } | null = null
+  let applyTimer: number | undefined
+  let observer: MutationObserver | null = null
+
+  if (!document.getElementById(STYLE_ID)) {
+    const style = document.createElement('style')
+    style.id = STYLE_ID
+    style.textContent = CSS
+    document.head.appendChild(style)
+  }
+
+  const savedStyles = new WeakMap<
+    HTMLElement,
+    { borderColor: string; backgroundColor: string; boxShadow: string; opacity: string; position: string; overflow: string }
+  >()
+
+  function clearHeatmapFromDom(): void {
+    document.querySelectorAll<HTMLElement>(`.${BADGE_CLASS}`).forEach((el) => el.remove())
+    document.querySelectorAll<HTMLElement>(`[${APPLIED_ATTR}="1"]`).forEach((el) => {
+      const prev = savedStyles.get(el)
+      if (prev) {
+        el.style.borderColor = prev.borderColor
+        el.style.backgroundColor = prev.backgroundColor
+        el.style.boxShadow = prev.boxShadow
+        el.style.opacity = prev.opacity
+        el.style.position = prev.position
+        el.style.overflow = prev.overflow
+        savedStyles.delete(el)
+      } else {
+        el.style.borderColor = ''
+        el.style.backgroundColor = ''
+        el.style.boxShadow = ''
+        el.style.opacity = ''
+      }
+      el.removeAttribute(APPLIED_ATTR)
+    })
+  }
+
+  function applyStyleToEl(el: HTMLElement, style: HeatStyle, ensureOverflowVisible = false): void {
+    if (!savedStyles.has(el)) {
+      savedStyles.set(el, {
+        borderColor: el.style.borderColor,
+        backgroundColor: el.style.backgroundColor,
+        boxShadow: el.style.boxShadow,
+        opacity: el.style.opacity,
+        position: el.style.position,
+        overflow: el.style.overflow,
+      })
+    }
+    el.setAttribute(APPLIED_ATTR, '1')
+    el.style.borderColor = style.borderColor
+    el.style.backgroundColor = style.bgColor
+    el.style.boxShadow = style.boxShadow
+    el.style.opacity = style.opacity
+    if (ensureOverflowVisible) {
+      if (!el.style.position && getComputedStyle(el).position === 'static') {
+        el.style.position = 'relative'
+      }
+      el.style.overflow = 'visible'
+    }
+  }
+
+  function applyHeatmapToDom(data: HeatmapStatsData): void {
+    if (!active || !isPublishedRoute() || dead) return
+    const dark = isDark()
+    const total = data.totalLogs
+
+    const cards = document.querySelectorAll<HTMLElement>('.MuiCard-root[id]')
+    const badgedIds = new Set<string>()
+
+    for (const card of cards) {
+      const id = card.id
+      if (!id) continue
+      const stat: StepHeatmapStat = data.steps[id] || {
+        runCount: 0,
+        successCount: 0,
+        errorCount: 0,
+        volumePct: 0,
+        successPct: 0,
+        errorPct: 0,
+        avgTimeMs: 0,
+      }
+      const heat = computeHeatStyle(stat, dark)
+      const isIfContainerCard = card.classList.contains('absolute') && Boolean(card.closest('.main-block'))
+
+      applyStyleToEl(card, heat, !isIfContainerCard)
+
+      // Avoid adding duplicate badge on the outer IF container card; put it on the header pill card
+      if (!isIfContainerCard && !badgedIds.has(id)) {
+        badgedIds.add(id)
+        let badge = card.querySelector<HTMLElement>(`:scope > .${BADGE_CLASS}`)
+        if (!badge) {
+          badge = document.createElement('div')
+          badge.className = BADGE_CLASS
+          card.appendChild(badge)
+        }
+        badge.style.background = heat.badgeBg
+        if (stat.errorCount > 0) {
+          badge.innerHTML = `<span>${stat.volumePct}%</span><span class="vs-hm-err">${stat.errorPct}% err</span>`
+        } else {
+          badge.textContent = `${stat.volumePct}%`
+        }
+        badge.title =
+          stat.runCount > 0
+            ? `Runs: ${stat.runCount}/${total} (${stat.volumePct}%) | Success: ${stat.successCount} (${stat.successPct}%) | Error: ${stat.errorCount} (${stat.errorPct}%) | Avg: ${stat.avgTimeMs}ms`
+            : `Runs: 0/${total} (0%) — Not executed in analyzed logs`
+      }
+    }
+  }
+
+  function renderControls(): void {
+    let wrap = document.getElementById(TOGGLE_WRAP_ID)
+    if (!isPublishedRoute()) {
+      if (wrap) wrap.remove()
+      if (active) {
+        active = false
+        clearHeatmapFromDom()
+      }
+      return
+    }
+
+    if (!wrap) {
+      wrap = document.createElement('div')
+      wrap.id = TOGGLE_WRAP_ID
+      document.body.appendChild(wrap)
+    }
+
+    const scriptId = getScriptIdFromPath() || ''
+    const data = statsCache && statsCache.scriptId === scriptId ? statsCache.data : null
+
+    wrap.replaceChildren()
+
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = `vs-heatmap-toggle-btn${active ? ' active' : ''}${loading ? ' loading' : ''}`
+    btn.innerHTML = `${FLAME_SVG}<span>${loading ? 'Loading Heat Map…' : active ? 'Heat Map: ON' : 'Heat Map'}</span>`
+    btn.title = 'Toggle execution volume & error heat map across available logs'
+    btn.addEventListener('click', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      void toggleHeatmap()
+    })
+    wrap.appendChild(btn)
+
+    if (active && data) {
+      const legend = document.createElement('div')
+      legend.className = 'vs-heatmap-legend'
+
+      const head = document.createElement('div')
+      head.className = 'vs-heatmap-legend-head'
+      const label = document.createElement('span')
+      label.textContent = `Analyzed ${data.totalLogs}${data.truncated ? '+' : ''} logs`
+      head.appendChild(label)
+
+      const refreshBtn = document.createElement('button')
+      refreshBtn.type = 'button'
+      refreshBtn.className = 'vs-heatmap-refresh-btn'
+      refreshBtn.title = 'Refresh heat map stats'
+      refreshBtn.innerHTML = REFRESH_SVG
+      refreshBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        void loadAndApply(true)
+      })
+      head.appendChild(refreshBtn)
+      legend.appendChild(head)
+
+      const summary = document.createElement('div')
+      summary.className = 'vs-heatmap-summary-row'
+      const okPct = data.totalLogs > 0 ? Math.round((data.successLogs / data.totalLogs) * 100) : 0
+      const errPct = data.totalLogs > 0 ? Math.max(0, 100 - okPct) : 0
+      summary.innerHTML = `<span style="color:#16a34a;font-weight:600;">✓ ${okPct}% ok (${data.successLogs})</span><span style="color:#dc2626;font-weight:600;">✗ ${errPct}% err (${data.failedLogs})</span>`
+      legend.appendChild(summary)
+
+      const bar = document.createElement('div')
+      bar.className = 'vs-heatmap-scale-bar'
+      legend.appendChild(bar)
+
+      const labels = document.createElement('div')
+      labels.className = 'vs-heatmap-scale-labels'
+      labels.innerHTML = '<span>0% vol</span><span>50%</span><span>100% vol</span>'
+      legend.appendChild(labels)
+
+      const errNote = document.createElement('div')
+      errNote.className = 'vs-heatmap-error-note'
+      errNote.innerHTML = '<span class="vs-heatmap-error-dot"></span><span>Red highlight = step has errors (% shown on badge)</span>'
+      legend.appendChild(errNote)
+
+      wrap.appendChild(legend)
+    }
+  }
+
+  async function loadAndApply(force = false): Promise<void> {
+    if (dead || !isPublishedRoute()) return
+    const scriptId = getScriptIdFromPath()
+    if (!scriptId) return
+
+    const now = Date.now()
+    if (!force && statsCache && statsCache.scriptId === scriptId && now - statsCache.ts < CACHE_TTL_MS) {
+      renderControls()
+      applyHeatmapToDom(statsCache.data)
+      return
+    }
+
+    loading = true
+    renderControls()
+    try {
+      const data = await bridge.getHeatmapStats(scriptId)
+      if (dead || !active || !isPublishedRoute()) return
+      if (data) {
+        statsCache = { scriptId, data, ts: Date.now() }
+        renderControls()
+        applyHeatmapToDom(data)
+      }
+    } finally {
+      loading = false
+      renderControls()
+    }
+  }
+
+  async function toggleHeatmap(): Promise<void> {
+    if (loading) return
+    active = !active
+    if (!active) {
+      clearHeatmapFromDom()
+      renderControls()
+      return
+    }
+    await loadAndApply(false)
+  }
+
+  function scheduleSync(): void {
+    if (dead) return
+    if (applyTimer !== undefined) return
+    applyTimer = window.setTimeout(() => {
+      applyTimer = undefined
+      renderControls()
+      if (active && isPublishedRoute()) {
+        const scriptId = getScriptIdFromPath()
+        if (scriptId && statsCache && statsCache.scriptId === scriptId) {
+          applyHeatmapToDom(statsCache.data)
+        }
+      }
+    }, 180)
+  }
+
+  observer = new MutationObserver((mutations) => {
+    if (dead) return
+    for (const m of mutations) {
+      const target = m.target as HTMLElement | null
+      if (target && (target.closest(`#${TOGGLE_WRAP_ID}`) || target.classList?.contains(BADGE_CLASS))) {
+        continue
+      }
+      scheduleSync()
+      break
+    }
+  })
+
+  if (document.body) {
+    observer.observe(document.body, { childList: true, subtree: true })
+  }
+
+  renderControls()
+
+  return {
+    destroy() {
+      dead = true
+      if (applyTimer !== undefined) clearTimeout(applyTimer)
+      observer?.disconnect()
+      clearHeatmapFromDom()
+      document.getElementById(TOGGLE_WRAP_ID)?.remove()
+    },
+  }
+}
