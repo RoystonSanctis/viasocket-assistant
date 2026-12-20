@@ -301,6 +301,7 @@ export type PageToContentMsg =
   | { type: 'step-input-data-response'; requestId: string; data: StepInputDataResult | null }
   | { type: 'flow-graph-data-response'; requestId: string; data: FlowGraphData | null }
   | { type: 'log-export-response'; requestId: string; data: Record<string, unknown> | null }
+  | { type: 'filtered-logs-export-response'; requestId: string; data: Record<string, unknown> | null }
   | { type: 'editor-action-response'; requestId: string; result: EditorActionResult }
   | { type: 'editor-insert-response'; requestId: string; success: boolean }
   | { type: 'add-dynamic-variable-response'; requestId: string; success: boolean }
@@ -335,6 +336,14 @@ export type ContentToPageMsg =
   | { type: 'get-flow-graph-data'; requestId: string; scriptId?: string }
   /** Read selected log run export (payload, steps with input/output/timestamp, response); answered with log-export-response */
   | { type: 'get-log-export'; requestId: string; scriptId?: string }
+  /** Fetch filtered flow logs (read-only GET) matching Filter Flow Logs modal; answered with filtered-logs-export-response */
+  | {
+      type: 'get-filtered-logs-export'
+      requestId: string
+      scriptId?: string
+      filter: Record<string, unknown>
+      statusFilter?: 'success' | 'failed' | null
+    }
   /** Set a field value in the open step panel via React fiber/Redux */
   | { type: 'set-field-value'; requestId: string; fieldLabel: string; value: string; clickSave?: boolean }
   /** The Beautify button: check or format the Monaco editor marked with EDITOR_ID_ATTR; answered with editor-action-response */

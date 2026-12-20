@@ -949,6 +949,81 @@ function install(): void {
     }
   }
 
+  function formatInvocationLogEntry(
+    invData: Record<string, unknown>,
+    blocks: Record<string, unknown>,
+    scriptId: string,
+    fallbackHitId = ''
+  ): Record<string, unknown> {
+    const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+    const tryParse = (val: unknown): unknown => {
+      if (typeof val !== 'string') return val
+      try { return JSON.parse(val) } catch { return val }
+    }
+
+    const flowHitId = typeof invData.flowHitId === 'string' ? invData.flowHitId : fallbackHitId
+    const requestTimestamp = typeof invData.requestTimestamp === 'string' ? invData.requestTimestamp : null
+    const reqSnap = tryParse(invData.requestSnapshotJsonData ?? invData.requestSnapshot) ?? null
+    const stepReqSnap = obj(tryParse(invData.stepRequestSnapshot))
+    const respSnap = obj(tryParse(invData.responseSnapshotJsonData ?? invData.responseSnapshot))
+    const vals = obj(tryParse(invData.valsJson ?? invData.vals))
+    const apiCallData = obj(tryParse(invData.apiCallData))
+    const consoleData = obj(tryParse(invData.console))
+    const errorData = obj(tryParse(invData.errorMessage))
+    const rawStepOrder = tryParse(invData.stepOrderJsonData)
+    const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
+
+    const steps = stepOrderList.map((entryRaw) => {
+      const entry = obj(entryRaw)
+      const id = typeof entry.id === 'string' ? entry.id : ''
+      const stepId = typeof entry.stepId === 'string' ? entry.stepId : undefined
+      const blk = obj(blocks[id])
+      const stepName = (typeof blk.name === 'string' && blk.name) || (typeof blk.title === 'string' && blk.title) || id
+      const tsNum = typeof entry.invocationTimeStamp === 'number' ? entry.invocationTimeStamp : null
+      const input =
+        (id && stepReqSnap[id] !== undefined ? stepReqSnap[id] : undefined) ??
+        (stepId && stepReqSnap[stepId] !== undefined ? stepReqSnap[stepId] : undefined) ??
+        (id && apiCallData[id] !== undefined ? apiCallData[id] : undefined) ??
+        null
+      const output =
+        (id && respSnap[id] !== undefined ? respSnap[id] : undefined) ??
+        (id && vals[id] !== undefined ? vals[id] : undefined) ??
+        null
+      const stepConsole = id && consoleData[id] !== undefined ? consoleData[id] : undefined
+      const stepError = id && errorData[id] !== undefined ? errorData[id] : undefined
+      return {
+        id,
+        ...(stepId ? { stepId } : {}),
+        stepName,
+        type: typeof entry.type === 'string' ? entry.type : (typeof blk.type === 'string' ? blk.type : 'step'),
+        timestamp: tsNum !== null ? new Date(tsNum).toISOString() : null,
+        invocationTimeStamp: tsNum,
+        timeTakenMs: typeof entry.timeTaken === 'number' ? entry.timeTaken : null,
+        status: entry.status ?? null,
+        success: typeof entry.success === 'boolean' ? entry.success : null,
+        input,
+        output,
+        ...(stepConsole !== undefined ? { console: stepConsole } : {}),
+        ...(stepError !== undefined ? { error: stepError } : {}),
+      }
+    })
+
+    return {
+      flowHitId: flowHitId || null,
+      scriptId: scriptId || null,
+      status: typeof invData.status === 'string' ? invData.status : null,
+      timestamp: requestTimestamp,
+      payload: {
+        timestamp: requestTimestamp,
+        input: reqSnap,
+      },
+      steps,
+      response: {
+        output: invData.output ?? null,
+      },
+    }
+  }
+
   function readLogExportData(msg: { scriptId?: string }): Record<string, unknown> | null {
     const store = findReduxStore()
     if (!store) return null
@@ -966,72 +1041,88 @@ function install(): void {
       const invState = obj(state.invocation)
       let invData = obj(obj(invV2.selectedLog).invocationData)
       if (!Object.keys(invData).length) invData = obj(invState.invocationData)
+      if (!Object.keys(invData).length) return null
 
-      const tryParse = (val: unknown): unknown => {
-        if (typeof val !== 'string') return val
-        try { return JSON.parse(val) } catch { return val }
+      const fallbackHitId = new URLSearchParams(location.search).get('flowhitid') || ''
+      return formatInvocationLogEntry(invData, blocks, scriptId, fallbackHitId)
+    } catch {
+      return null
+    }
+  }
+
+  async function fetchFilteredLogsExport(msg: {
+    scriptId?: string
+    filter: Record<string, unknown>
+    statusFilter?: 'success' | 'failed' | null
+  }): Promise<Record<string, unknown> | null> {
+    const store = findReduxStore()
+    if (!store) return null
+    try {
+      const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {})
+      const state = store.getState()
+      const flowState = obj(state.flowJsonV2)
+      const pathMatch = window.location.pathname.match(/\/projects\/([^/]+)\/([^/]+)\/workflow\/([^/]+)/)
+      const orgId = pathMatch?.[1] || String(obj(state.appInfo).currentOrgId || '')
+      const projectId = pathMatch?.[2] || String(obj(state.appInfo).currentProjectId || '')
+      const rawScriptId = msg.scriptId || (typeof flowState.currentScriptId === 'string' ? flowState.currentScriptId : '')
+      const scriptId = rawScriptId || pathMatch?.[3] || ''
+      if (!orgId || !scriptId) return null
+
+      const flowJson = obj(obj(flowState[scriptId]).flowJson)
+      const blocks = obj(flowJson.blocks)
+      const apiBase = location.hostname.includes('dev') ? 'https://dev-api.viasocket.com' : 'https://flow-api.viasocket.com'
+
+      const formattedLogs: Record<string, unknown>[] = []
+      const MAX_PAGES = 25
+      const PAGE_LIMIT = 40
+      let truncated = false
+
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const qs = new URLSearchParams({
+          page: String(page),
+          projectId,
+          search: 'scriptId',
+          limit: String(PAGE_LIMIT),
+          key: '',
+          advanced: 'false',
+          inProject: 'false',
+          filter: JSON.stringify(msg.filter || {}),
+          getCount: 'false',
+          scriptId,
+        })
+        const res = await fetch(`${apiBase}/logs/orgId/${encodeURIComponent(orgId)}?${qs.toString()}`, {
+          method: 'GET',
+          credentials: 'include',
+        })
+        if (!res.ok) break
+        const body = obj(await res.json())
+        const dataObj = obj(body.data)
+        const batch = Array.isArray(dataObj.finalResponse) ? dataObj.finalResponse : []
+        if (batch.length === 0) break
+
+        for (const item of batch) {
+          const row = obj(item)
+          if (msg.statusFilter) {
+            const st = typeof row.status === 'string' ? row.status.toLowerCase() : ''
+            if (msg.statusFilter === 'success' && st !== 'success') continue
+            if (msg.statusFilter === 'failed' && st === 'success') continue
+          }
+          formattedLogs.push(formatInvocationLogEntry(row, blocks, scriptId))
+        }
+
+        if (batch.length < PAGE_LIMIT) break
+        if (page === MAX_PAGES) truncated = true
       }
 
-      const flowHitId = typeof invData.flowHitId === 'string' ? invData.flowHitId : new URLSearchParams(location.search).get('flowhitid') || ''
-      const requestTimestamp = typeof invData.requestTimestamp === 'string' ? invData.requestTimestamp : null
-      const reqSnap = tryParse(invData.requestSnapshotJsonData ?? invData.requestSnapshot) ?? null
-      const stepReqSnap = obj(tryParse(invData.stepRequestSnapshot))
-      const respSnap = obj(tryParse(invData.responseSnapshotJsonData ?? invData.responseSnapshot))
-      const vals = obj(tryParse(invData.valsJson ?? invData.vals))
-      const apiCallData = obj(tryParse(invData.apiCallData))
-      const consoleData = obj(tryParse(invData.console))
-      const errorData = obj(tryParse(invData.errorMessage))
-      const rawStepOrder = tryParse(invData.stepOrderJsonData)
-      const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
-
-      const steps = stepOrderList.map((entryRaw) => {
-        const entry = obj(entryRaw)
-        const id = typeof entry.id === 'string' ? entry.id : ''
-        const stepId = typeof entry.stepId === 'string' ? entry.stepId : undefined
-        const blk = obj(blocks[id])
-        const stepName = (typeof blk.name === 'string' && blk.name) || (typeof blk.title === 'string' && blk.title) || id
-        const tsNum = typeof entry.invocationTimeStamp === 'number' ? entry.invocationTimeStamp : null
-        const input =
-          (id && stepReqSnap[id] !== undefined ? stepReqSnap[id] : undefined) ??
-          (stepId && stepReqSnap[stepId] !== undefined ? stepReqSnap[stepId] : undefined) ??
-          (id && apiCallData[id] !== undefined ? apiCallData[id] : undefined) ??
-          null
-        const output =
-          (id && respSnap[id] !== undefined ? respSnap[id] : undefined) ??
-          (id && vals[id] !== undefined ? vals[id] : undefined) ??
-          null
-        const stepConsole = id && consoleData[id] !== undefined ? consoleData[id] : undefined
-        const stepError = id && errorData[id] !== undefined ? errorData[id] : undefined
-        return {
-          id,
-          ...(stepId ? { stepId } : {}),
-          stepName,
-          type: typeof entry.type === 'string' ? entry.type : (typeof blk.type === 'string' ? blk.type : 'step'),
-          timestamp: tsNum !== null ? new Date(tsNum).toISOString() : null,
-          invocationTimeStamp: tsNum,
-          timeTakenMs: typeof entry.timeTaken === 'number' ? entry.timeTaken : null,
-          status: entry.status ?? null,
-          success: typeof entry.success === 'boolean' ? entry.success : null,
-          input,
-          output,
-          ...(stepConsole !== undefined ? { console: stepConsole } : {}),
-          ...(stepError !== undefined ? { error: stepError } : {}),
-        }
-      })
-
       return {
-        flowHitId: flowHitId || null,
-        scriptId: scriptId || null,
-        status: typeof invData.status === 'string' ? invData.status : null,
-        timestamp: requestTimestamp,
-        payload: {
-          timestamp: requestTimestamp,
-          input: reqSnap,
-        },
-        steps,
-        response: {
-          output: invData.output ?? null,
-        },
+        scriptId,
+        orgId,
+        projectId,
+        filter: msg.filter,
+        ...(msg.statusFilter ? { statusFilter: msg.statusFilter } : {}),
+        totalLogs: formattedLogs.length,
+        ...(truncated ? { truncated: true } : {}),
+        logs: formattedLogs,
       }
     } catch {
       return null
@@ -2740,6 +2831,17 @@ function install(): void {
         nonce: inner.nonce,
       }
     }
+    if (inner.type === 'get-filtered-logs-export' && typeof inner.requestId === 'string') {
+      return {
+        type: 'get-filtered-logs-export',
+        requestId: inner.requestId.slice(0, 64),
+        scriptId: typeof inner.scriptId === 'string' ? inner.scriptId : undefined,
+        filter: isObj(inner.filter) ? inner.filter : {},
+        statusFilter:
+          inner.statusFilter === 'success' || inner.statusFilter === 'failed' ? inner.statusFilter : null,
+        nonce: inner.nonce,
+      }
+    }
     if (
       inner.type === 'editor-action' &&
       typeof inner.requestId === 'string' &&
@@ -2886,6 +2988,12 @@ function install(): void {
       }
       if (msg.type === 'get-log-export') {
         post({ type: 'log-export-response', requestId: msg.requestId, data: readLogExportData(msg) })
+        return
+      }
+      if (msg.type === 'get-filtered-logs-export') {
+        void fetchFilteredLogsExport(msg).then((data) => {
+          post({ type: 'filtered-logs-export-response', requestId: msg.requestId, data })
+        })
         return
       }
       if (msg.type === 'editor-action') {
