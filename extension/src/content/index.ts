@@ -23,6 +23,7 @@ import { initBeautify } from './beautify-ui'
 import { initGetDataMappingUI } from './get-data-mapping-ui'
 import { initResponseEnhancerUI } from './response-enhancer-ui'
 import { initDependencyGraphUI } from './dependency-graph-ui'
+import { initLogsFilterUI } from './logs-filter-ui'
 import { initLogsDownloadUI } from './logs-download-ui'
 import { initLogsTimelineUI } from './logs-timeline-ui'
 import { initPublishedHeatmapUI } from './published-heatmap-ui'
@@ -805,6 +806,7 @@ async function main(): Promise<void> {
   const getDataMapping = initGetDataMappingUI(bridge)
   const responseEnhancer = initResponseEnhancerUI(bridge)
   const dependencyGraph = initDependencyGraphUI(bridge)
+  const logsFilter = initLogsFilterUI()
   const logsDownload = initLogsDownloadUI(bridge)
   const logsTimeline = initLogsTimelineUI(bridge)
   const publishedHeatmap = initPublishedHeatmapUI(bridge)
@@ -1021,6 +1023,7 @@ async function main(): Promise<void> {
     safe(() => getDataMapping.destroy())
     safe(() => responseEnhancer.destroy())
     safe(() => dependencyGraph.destroy())
+    safe(() => logsFilter.destroy())
     safe(() => logsDownload.destroy())
     safe(() => logsTimeline.destroy())
     safe(() => publishedHeatmap.destroy())

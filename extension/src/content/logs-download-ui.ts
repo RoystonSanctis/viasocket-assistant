@@ -383,12 +383,11 @@ export function initLogsDownloadUI(bridge: PageBridge): { destroy(): void } {
   }
 
   const scheduleInject = () => {
-    if (destroyed) return
-    if (debounceTimer !== null) window.clearTimeout(debounceTimer)
+    if (destroyed || debounceTimer !== null) return
     debounceTimer = window.setTimeout(() => {
       debounceTimer = null
       injectButtonIfNeeded()
-    }, 120)
+    }, 100)
   }
 
   const observer = new MutationObserver(scheduleInject)
