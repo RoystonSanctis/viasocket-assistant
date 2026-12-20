@@ -24,6 +24,7 @@ import { initGetDataMappingUI } from './get-data-mapping-ui'
 import { initResponseEnhancerUI } from './response-enhancer-ui'
 import { initDependencyGraphUI } from './dependency-graph-ui'
 import { initLogsDownloadUI } from './logs-download-ui'
+import { initLogsTimelineUI } from './logs-timeline-ui'
 import { destroyToasts } from './toast'
 import { createWakeWordListener, type WakeWordListener } from './wake-word'
 
@@ -804,6 +805,7 @@ async function main(): Promise<void> {
   const responseEnhancer = initResponseEnhancerUI(bridge)
   const dependencyGraph = initDependencyGraphUI(bridge)
   const logsDownload = initLogsDownloadUI(bridge)
+  const logsTimeline = initLogsTimelineUI(bridge)
 
   const onRuntimeMessage = (
     raw: unknown,
@@ -1018,6 +1020,7 @@ async function main(): Promise<void> {
     safe(() => responseEnhancer.destroy())
     safe(() => dependencyGraph.destroy())
     safe(() => logsDownload.destroy())
+    safe(() => logsTimeline.destroy())
     safe(() => destroyToasts())
     safe(() => {
       continuousVoice = false

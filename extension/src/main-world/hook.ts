@@ -998,6 +998,7 @@ function install(): void {
         null
       const stepConsole = id && consoleData[id] !== undefined ? consoleData[id] : undefined
       const stepError = id && errorData[id] !== undefined ? errorData[id] : undefined
+      const caller = typeof entry.callerSlugName === 'string' ? entry.callerSlugName : undefined
       return {
         id,
         ...(stepId ? { stepId } : {}),
@@ -1006,6 +1007,7 @@ function install(): void {
         timestamp: tsNum !== null ? new Date(tsNum).toISOString() : null,
         invocationTimeStamp: tsNum,
         timeTakenMs: typeof entry.timeTaken === 'number' ? entry.timeTaken : null,
+        ...(caller ? { caller } : {}),
         status: entry.status ?? null,
         success: typeof entry.success === 'boolean' ? entry.success : null,
         input,
@@ -1015,11 +1017,14 @@ function install(): void {
       }
     })
 
+    const flowMeta = obj(invData.flowMetadata)
+    const flowDurationMs = typeof flowMeta.time === 'number' ? flowMeta.time : null
     return {
       flowHitId: flowHitId || null,
       scriptId: scriptId || null,
       status: typeof invData.status === 'string' ? invData.status : null,
       timestamp: requestTimestamp,
+      ...(flowDurationMs !== null ? { flowDurationMs } : {}),
       payload: {
         timestamp: requestTimestamp,
         input: reqSnap,
