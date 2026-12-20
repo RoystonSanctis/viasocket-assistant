@@ -53,6 +53,7 @@ const TIMELINE_CSS = `
   border-color: #2563eb;
   color: #ffffff;
 }
+.vs-theme-dark #${TIMELINE_BTN_ID},
 html.dark #${TIMELINE_BTN_ID},
 body.dark #${TIMELINE_BTN_ID},
 [data-theme="dark"] #${TIMELINE_BTN_ID} {
@@ -60,12 +61,14 @@ body.dark #${TIMELINE_BTN_ID},
   color: #e6edf3;
   border-color: rgba(255, 255, 255, 0.18);
 }
+.vs-theme-dark #${TIMELINE_BTN_ID}:hover,
 html.dark #${TIMELINE_BTN_ID}:hover,
 body.dark #${TIMELINE_BTN_ID}:hover,
 [data-theme="dark"] #${TIMELINE_BTN_ID}:hover {
   background: #21262d;
   border-color: rgba(255, 255, 255, 0.3);
 }
+.vs-theme-dark #${TIMELINE_BTN_ID}.active,
 html.dark #${TIMELINE_BTN_ID}.active,
 body.dark #${TIMELINE_BTN_ID}.active,
 [data-theme="dark"] #${TIMELINE_BTN_ID}.active {
@@ -91,6 +94,7 @@ body.dark #${TIMELINE_BTN_ID}.active,
   margin-bottom: 16px;
   overflow: hidden;
 }
+.vs-theme-dark #${TIMELINE_PANEL_ID},
 html.dark #${TIMELINE_PANEL_ID},
 body.dark #${TIMELINE_PANEL_ID},
 [data-theme="dark"] #${TIMELINE_PANEL_ID} {
@@ -247,6 +251,7 @@ body.dark #${TIMELINE_PANEL_ID},
   font-weight: 600;
   flex-shrink: 0;
 }
+.vs-theme-dark .vs-tl-overlap-tag,
 html.dark .vs-tl-overlap-tag,
 body.dark .vs-tl-overlap-tag,
 [data-theme="dark"] .vs-tl-overlap-tag {
