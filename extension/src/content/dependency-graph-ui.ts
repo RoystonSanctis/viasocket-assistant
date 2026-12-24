@@ -2983,6 +2983,47 @@ body.dark .vs-graph-branch-bundle,
   box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.85), 0 8px 24px rgba(16, 185, 129, 0.4) !important;
 }
 
+#vs-flow-jump-graph-btn {
+  position: fixed;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(255, 255, 255, 0.96);
+  color: #334155;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+
+#vs-flow-jump-graph-btn:hover {
+  transform: scale(1.08);
+  border-color: #6366f1;
+  color: #6366f1;
+  background: rgba(99, 102, 241, 0.08);
+}
+
+.vs-theme-dark #vs-flow-jump-graph-btn,
+html.dark #vs-flow-jump-graph-btn,
+body.dark #vs-flow-jump-graph-btn {
+  background: rgba(22, 27, 34, 0.96);
+  color: #e2e8f0;
+  border-color: rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+.vs-theme-dark #vs-flow-jump-graph-btn:hover,
+html.dark #vs-flow-jump-graph-btn:hover,
+body.dark #vs-flow-jump-graph-btn:hover {
+  border-color: #818cf8;
+  color: #a5b4fc;
+  background: rgba(99, 102, 241, 0.18);
+}
+
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-target-highlight {
   border-color: #0ea5e9 !important;
   box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.85), 0 8px 24px rgba(14, 165, 233, 0.4) !important;
@@ -3169,6 +3210,7 @@ function ensureStyles(): void {
 
 export interface DependencyGraphController {
   open(): Promise<void>
+  focusStep(slugName: string): Promise<void>
   close(): void
   refresh(): Promise<void>
   destroy(): void
@@ -3859,6 +3901,141 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     })
     void hydrateMissingSampleOutputs(data)
   }
+
+  async function focusStep(slugName: string): Promise<void> {
+    if (!slugName) return
+    hideFlowJumpBtn()
+    graphViewMode = 'debug'
+    await open()
+    if (!isGraphActive || !overlayEl || !currentGraphData) return
+
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (!isGraphActive || !overlayEl || !currentGraphData) return
+        const escSlug = window.CSS.escape(slugName)
+        const card = overlayEl.querySelector<HTMLElement>(`.vs-graph-card[data-node-id="${escSlug}"]`)
+        const viewport = overlayEl.querySelector<HTMLElement>('#vs-graph-viewport')
+
+        if (zoom < OVERVIEW_ZOOM_THRESHOLD) {
+          zoom = 0.85
+        } else {
+          zoom = Math.max(0.75, Math.min(1.15, zoom))
+        }
+        overlayEl.classList.remove('vs-graph-overview-mode')
+        reflowNodePositions()
+
+        if (card && viewport) {
+          const vpRect = viewport.getBoundingClientRect()
+          const left = parseFloat(card.style.left) || 0
+          const top = parseFloat(card.style.top) || 0
+          const w = card.offsetWidth || 320
+          const h = card.offsetHeight || 160
+          pan.x = vpRect.width / 2 - (left + w / 2) * zoom
+          pan.y = vpRect.height / 2 - (top + h / 2) * zoom
+          updateTransform()
+        }
+
+        const node = currentGraphData.steps.find((s) => s.slugName === slugName)
+        const inConns = currentGraphData.connections.filter((c) => c.toSlug === slugName)
+        const outConns = currentGraphData.connections.filter((c) => c.fromSlug === slugName)
+        const allConns = [...inConns, ...outConns]
+        if (allConns.length > 0 && node) {
+          lockActivePaths(
+            allConns,
+            `Step Locked: ${node.title}`,
+            `(${inConns.length} in • ${outConns.length} out)`,
+            false,
+            { stepSlug: node.slugName, inConns, outConns }
+          )
+        } else if (card) {
+          card.classList.add('card-step-hovered')
+        }
+      })
+    })
+  }
+
+  let flowJumpHideTimer: number | undefined
+  let flowJumpActiveSlug: string | null = null
+  const FLOW_JUMP_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>`
+
+  function clearFlowJumpHideTimer(): void {
+    if (flowJumpHideTimer !== undefined) {
+      window.clearTimeout(flowJumpHideTimer)
+      flowJumpHideTimer = undefined
+    }
+  }
+
+  function hideFlowJumpBtn(): void {
+    clearFlowJumpHideTimer()
+    flowJumpActiveSlug = null
+    document.getElementById('vs-flow-jump-graph-btn')?.remove()
+  }
+
+  function scheduleHideFlowJumpBtn(): void {
+    clearFlowJumpHideTimer()
+    flowJumpHideTimer = window.setTimeout(() => {
+      hideFlowJumpBtn()
+    }, 180)
+  }
+
+  function showFlowJumpBtn(card: HTMLElement, slugName: string): void {
+    clearFlowJumpHideTimer()
+    flowJumpActiveSlug = slugName
+
+    let btn = document.getElementById('vs-flow-jump-graph-btn') as HTMLButtonElement | null
+    if (!btn) {
+      btn = document.createElement('button')
+      btn.id = 'vs-flow-jump-graph-btn'
+      btn.type = 'button'
+      btn.title = 'Inspect step in Graph View (Debug)'
+      btn.setAttribute('aria-label', 'Inspect step in Graph View')
+      btn.innerHTML = FLOW_JUMP_SVG
+      btn.addEventListener('mouseenter', clearFlowJumpHideTimer)
+      btn.addEventListener('mouseleave', scheduleHideFlowJumpBtn)
+      btn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        if (flowJumpActiveSlug) {
+          void focusStep(flowJumpActiveSlug)
+        }
+      })
+      document.body.appendChild(btn)
+    }
+
+    const r = card.getBoundingClientRect()
+    const size = 28
+    const left = Math.max(8, Math.min(window.innerWidth - size - 8, r.right + 8))
+    const top = Math.max(52, Math.min(window.innerHeight - size - 8, r.top + r.height / 2 - size / 2))
+    btn.style.left = `${left}px`
+    btn.style.top = `${top}px`
+  }
+
+  const onFlowCardMouseOver = (e: MouseEvent): void => {
+    if (isGraphActive || !/\/workflow\/[^/]+\/draft\b/.test(window.location.pathname)) {
+      if (flowJumpActiveSlug) hideFlowJumpBtn()
+      return
+    }
+    const target = e.target as HTMLElement | null
+    if (!target) return
+    if (target.closest('#vs-flow-jump-graph-btn')) {
+      clearFlowJumpHideTimer()
+      return
+    }
+    const card = target.closest<HTMLElement>('.MuiCard-root[id]')
+    if (!card || card.closest('.measure-wrapper') || !card.id) {
+      if (flowJumpActiveSlug) scheduleHideFlowJumpBtn()
+      return
+    }
+    showFlowJumpBtn(card, card.id)
+  }
+
+  const onFlowScrollOrWheel = (): void => {
+    if (flowJumpActiveSlug) hideFlowJumpBtn()
+  }
+
+  document.addEventListener('mouseover', onFlowCardMouseOver, true)
+  window.addEventListener('wheel', onFlowScrollOrWheel, { passive: true })
+  window.addEventListener('scroll', onFlowScrollOrWheel, true)
 
   function close(): void {
     isGraphActive = false
@@ -7237,12 +7414,17 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   return {
     open,
+    focusStep,
     close,
     refresh,
     destroy() {
       themeObserver.disconnect()
       clearInterval(interval)
       document.removeEventListener('click', onDocClick, true)
+      document.removeEventListener('mouseover', onFlowCardMouseOver, true)
+      window.removeEventListener('wheel', onFlowScrollOrWheel)
+      window.removeEventListener('scroll', onFlowScrollOrWheel, true)
+      hideFlowJumpBtn()
       window.removeEventListener('click', onWindowClick)
       window.removeEventListener('keydown', onGraphKeyDown, true)
       document.body.classList.remove('vs-graph-active')
