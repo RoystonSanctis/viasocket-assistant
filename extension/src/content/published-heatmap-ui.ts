@@ -3,6 +3,7 @@ import type { HeatmapLogEntry, HeatmapStatsData, StepHeatmapStat } from '../shar
 
 const STYLE_ID = 'vs-published-heatmap-styles'
 const TOGGLE_WRAP_ID = 'vs-published-heatmap-wrap'
+const LEGEND_PANEL_ID = 'vs-published-heatmap-legend'
 const POPOVER_ID = 'vs-heatmap-chip-popover'
 const BADGE_CLASS = 'vs-heatmap-badge'
 const APPLIED_ATTR = 'data-vs-heatmap'
@@ -11,37 +12,103 @@ const CACHE_TTL_MS = 60_000
 const CSS = `
 #${TOGGLE_WRAP_ID} {
   position: fixed;
-  top: 100px;
-  right: 20px;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  pointer-events: none;
 }
 
-#${TOGGLE_WRAP_ID} > * {
-  pointer-events: auto;
+#${LEGEND_PANEL_ID} {
+  position: fixed;
+  top: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 .vs-heatmap-toggle-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 34px;
-  padding: 0 13px;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
   border-radius: 9999px;
   border: 1px solid rgba(128, 128, 128, 0.28);
   background: rgba(255, 255, 255, 0.94);
   color: #1f2937;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.vs-heatmap-panel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(255, 255, 255, 0.94);
+  color: #1f2937;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.vs-heatmap-panel-btn:hover {
+  border-color: rgba(249, 115, 22, 0.55);
+}
+
+.vs-heatmap-panel-btn.open {
+  border-color: rgba(249, 115, 22, 0.65);
+  background: rgba(249, 115, 22, 0.12);
+  color: #ea580c;
+}
+
+.vs-theme-dark .vs-heatmap-panel-btn,
+html.dark .vs-heatmap-panel-btn,
+body.dark .vs-heatmap-panel-btn {
+  background: rgba(24, 28, 36, 0.92);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.vs-theme-dark .vs-heatmap-panel-btn.open,
+html.dark .vs-heatmap-panel-btn.open,
+body.dark .vs-heatmap-panel-btn.open {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.18);
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.vs-heatmap-filter-dot-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9999px;
+  background: #ea580c;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+#${LEGEND_PANEL_ID} .vs-heatmap-legend {
+  margin: 0 auto;
 }
 
 .vs-heatmap-toggle-btn:hover {
@@ -95,6 +162,12 @@ body.dark .vs-heatmap-legend {
   justify-content: space-between;
   margin-bottom: 6px;
   font-weight: 600;
+}
+
+.vs-heatmap-legend-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 
 .vs-heatmap-refresh-btn {
@@ -851,6 +924,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
   let statsCache: { scriptId: string; data: HeatmapStatsData; ts: number } | null = null
   let stepFilters = new Map<string, StepFilterValue>()
   let showMatchList = false
+  let legendOpen = true
   let activePopoverStepId: string | null = null
   let hidePopoverTimer: number | undefined
   let applyTimer: number | undefined
@@ -1290,10 +1364,15 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     }
   }
 
+  function removeLegendPanel(): void {
+    document.getElementById(LEGEND_PANEL_ID)?.remove()
+  }
+
   function renderControls(): void {
     let wrap = document.getElementById(TOGGLE_WRAP_ID)
     if (!isPublishedRoute()) {
       if (wrap) wrap.remove()
+      removeLegendPanel()
       if (active) {
         active = false
         clearHeatmapFromDom()
@@ -1305,6 +1384,8 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       wrap = document.createElement('div')
       wrap.id = TOGGLE_WRAP_ID
       document.body.appendChild(wrap)
+    } else if (wrap.parentElement !== document.body) {
+      document.body.appendChild(wrap)
     }
 
     const scriptId = getScriptIdFromPath() || ''
@@ -1315,8 +1396,10 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = `vs-heatmap-toggle-btn${active ? ' active' : ''}${loading ? ' loading' : ''}`
-    btn.innerHTML = `${FLAME_SVG}<span>${loading ? 'Loading Heat Map…' : active ? 'Heat Map: ON' : 'Heat Map'}</span>`
-    btn.title = 'Toggle execution volume & error heat map across available logs'
+    btn.innerHTML = `${FLAME_SVG}<span>${loading ? 'Loading…' : 'Heat Map'}</span>`
+    btn.title = active
+      ? 'Turn off execution volume & error heat map'
+      : 'Toggle execution volume & error heat map across available logs'
     btn.addEventListener('click', (e) => {
       e.preventDefault()
       e.stopPropagation()
@@ -1324,7 +1407,40 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     })
     wrap.appendChild(btn)
 
+    let panelBtn: HTMLButtonElement | null = null
     if (active && data) {
+      panelBtn = document.createElement('button')
+      panelBtn.type = 'button'
+      panelBtn.className = `vs-heatmap-panel-btn${legendOpen ? ' open' : ''}`
+      panelBtn.title = legendOpen ? 'Hide Heat Map details' : 'Show Heat Map details & filters'
+      const countText = `${data.totalLogs}${data.truncated ? '+' : ''}`
+      panelBtn.innerHTML =
+        `<span>${countText}</span>` +
+        (stepFilters.size > 0 ? `<span class="vs-heatmap-filter-dot-count">${stepFilters.size}</span>` : '') +
+        `<span style="font-size:10px;opacity:0.75;">${legendOpen ? '▴' : '▾'}</span>`
+      panelBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        legendOpen = !legendOpen
+        renderControls()
+      })
+      wrap.appendChild(panelBtn)
+    }
+
+    if (!(active && data && legendOpen)) {
+      removeLegendPanel()
+      return
+    }
+
+    let panelWrap = document.getElementById(LEGEND_PANEL_ID)
+    if (!panelWrap) {
+      panelWrap = document.createElement('div')
+      panelWrap.id = LEGEND_PANEL_ID
+      document.body.appendChild(panelWrap)
+    }
+    panelWrap.replaceChildren()
+
+    if (true) {
       const legend = document.createElement('div')
       legend.className = 'vs-heatmap-legend'
 
@@ -1333,6 +1449,9 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       const label = document.createElement('span')
       label.textContent = `Analyzed ${data.totalLogs}${data.truncated ? '+' : ''} logs`
       head.appendChild(label)
+
+      const headActions = document.createElement('div')
+      headActions.className = 'vs-heatmap-legend-actions'
 
       const refreshBtn = document.createElement('button')
       refreshBtn.type = 'button'
@@ -1344,7 +1463,24 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         e.stopPropagation()
         void loadAndApply(true)
       })
-      head.appendChild(refreshBtn)
+      headActions.appendChild(refreshBtn)
+
+      const closeBtn = document.createElement('button')
+      closeBtn.type = 'button'
+      closeBtn.className = 'vs-heatmap-refresh-btn'
+      closeBtn.title = 'Close panel'
+      closeBtn.textContent = '×'
+      closeBtn.style.fontSize = '15px'
+      closeBtn.style.lineHeight = '1'
+      closeBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        legendOpen = false
+        renderControls()
+      })
+      headActions.appendChild(closeBtn)
+
+      head.appendChild(headActions)
       legend.appendChild(head)
 
       const summary = document.createElement('div')
@@ -1538,7 +1674,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         legend.appendChild(actions)
       }
 
-      wrap.appendChild(legend)
+      panelWrap.appendChild(legend)
     }
   }
 
@@ -1655,6 +1791,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       if (
         target &&
         (target.closest(`#${TOGGLE_WRAP_ID}`) ||
+          target.closest(`#${LEGEND_PANEL_ID}`) ||
           target.closest(`#${POPOVER_ID}`) ||
           target.classList?.contains(BADGE_CLASS))
       ) {
@@ -1678,6 +1815,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       clearHidePopoverTimer()
       observer?.disconnect()
       clearHeatmapFromDom()
+      removeLegendPanel()
       document.getElementById(TOGGLE_WRAP_ID)?.remove()
     },
   }
