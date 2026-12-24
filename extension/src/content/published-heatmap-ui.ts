@@ -1,8 +1,9 @@
 import type { PageBridge } from './page-bridge'
-import type { HeatmapStatsData, StepHeatmapStat } from '../shared/messages'
+import type { HeatmapLogEntry, HeatmapStatsData, StepHeatmapStat } from '../shared/messages'
 
 const STYLE_ID = 'vs-published-heatmap-styles'
 const TOGGLE_WRAP_ID = 'vs-published-heatmap-wrap'
+const POPOVER_ID = 'vs-heatmap-chip-popover'
 const BADGE_CLASS = 'vs-heatmap-badge'
 const APPLIED_ATTR = 'data-vs-heatmap'
 const CACHE_TTL_MS = 60_000
@@ -239,6 +240,379 @@ html.vs-heatmap-active .MuiCard-root[id] {
 html.vs-heatmap-active .main-block > .MuiCard-root.absolute {
   z-index: 5;
 }
+
+.${BADGE_CLASS} {
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.${BADGE_CLASS}:hover {
+  transform: translateY(-1px) scale(1.06);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+
+.${BADGE_CLASS}.vs-hm-filter-success {
+  box-shadow: 0 0 0 2px #16a34a, 0 3px 10px rgba(22, 163, 74, 0.35);
+}
+
+.${BADGE_CLASS}.vs-hm-filter-failed {
+  box-shadow: 0 0 0 2px #dc2626, 0 3px 10px rgba(220, 38, 38, 0.38);
+}
+
+#${POPOVER_ID} {
+  position: fixed;
+  z-index: 40;
+  width: 272px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.26);
+  background: rgba(255, 255, 255, 0.98);
+  color: #1f2937;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 11.5px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.18);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.vs-theme-dark #${POPOVER_ID},
+html.dark #${POPOVER_ID},
+body.dark #${POPOVER_ID} {
+  background: rgba(22, 26, 34, 0.98);
+  color: #e5e7eb;
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+#${POPOVER_ID} .vs-hp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#${POPOVER_ID} .vs-hp-title {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+#${POPOVER_ID} .vs-hp-vol {
+  flex-shrink: 0;
+  padding: 2px 6px;
+  border-radius: 9999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+#${POPOVER_ID} .vs-hp-meta {
+  font-size: 11px;
+  opacity: 0.78;
+  margin-bottom: 8px;
+}
+
+#${POPOVER_ID} .vs-hp-bar {
+  display: flex;
+  height: 6px;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: rgba(128, 128, 128, 0.2);
+  margin-bottom: 9px;
+}
+
+#${POPOVER_ID} .vs-hp-bar-ok {
+  background: #16a34a;
+  height: 100%;
+}
+
+#${POPOVER_ID} .vs-hp-bar-err {
+  background: #ef4444;
+  height: 100%;
+}
+
+#${POPOVER_ID} .vs-hp-filter-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.65;
+  margin-bottom: 5px;
+}
+
+#${POPOVER_ID} .vs-hp-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#${POPOVER_ID} .vs-hp-btn {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.28);
+  background: rgba(128, 128, 128, 0.08);
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+#${POPOVER_ID} .vs-hp-btn.ok:hover {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.12);
+  color: #16a34a;
+}
+
+#${POPOVER_ID} .vs-hp-btn.ok.active {
+  background: #16a34a;
+  border-color: #16a34a;
+  color: #ffffff;
+}
+
+#${POPOVER_ID} .vs-hp-btn.err:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+}
+
+#${POPOVER_ID} .vs-hp-btn.err.active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+#${POPOVER_ID} .vs-hp-codes-wrap {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+#${POPOVER_ID} .vs-hp-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#${POPOVER_ID} .vs-hp-code-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 9999px;
+  border: 1px solid rgba(239, 68, 68, 0.38);
+  background: rgba(239, 68, 68, 0.08);
+  color: #dc2626;
+  font-size: 10.5px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.vs-theme-dark #${POPOVER_ID} .vs-hp-code-btn,
+html.dark #${POPOVER_ID} .vs-hp-code-btn,
+body.dark #${POPOVER_ID} .vs-hp-code-btn {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.14);
+}
+
+#${POPOVER_ID} .vs-hp-code-btn:hover {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.2);
+}
+
+#${POPOVER_ID} .vs-hp-code-btn.active {
+  background: #dc2626;
+  border-color: #dc2626;
+  color: #ffffff;
+}
+
+.vs-heatmap-filters {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.18);
+}
+
+.vs-heatmap-filters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.vs-heatmap-clear-btn {
+  border: none;
+  background: transparent;
+  color: #ea580c;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.vs-heatmap-clear-btn:hover {
+  text-decoration: underline;
+}
+
+.vs-heatmap-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.vs-heatmap-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.vs-heatmap-filter-chip.success {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.35);
+}
+
+.vs-heatmap-filter-chip.failed {
+  background: rgba(239, 68, 68, 0.14);
+  color: #dc2626;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+}
+
+.vs-theme-dark .vs-heatmap-filter-chip.success,
+html.dark .vs-heatmap-filter-chip.success,
+body.dark .vs-heatmap-filter-chip.success {
+  color: #4ade80;
+}
+
+.vs-theme-dark .vs-heatmap-filter-chip.failed,
+html.dark .vs-heatmap-filter-chip.failed,
+body.dark .vs-heatmap-filter-chip.failed {
+  color: #f87171;
+}
+
+.vs-heatmap-filter-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 135px;
+}
+
+.vs-heatmap-filter-chip-x {
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  padding: 0 1px;
+  opacity: 0.75;
+}
+
+.vs-heatmap-filter-chip-x:hover {
+  opacity: 1;
+}
+
+.vs-heatmap-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.vs-heatmap-match-toggle {
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+}
+
+.vs-theme-dark .vs-heatmap-match-toggle,
+html.dark .vs-heatmap-match-toggle,
+body.dark .vs-heatmap-match-toggle {
+  color: #60a5fa;
+}
+
+.vs-heatmap-match-toggle:hover {
+  text-decoration: underline;
+}
+
+.vs-heatmap-match-list {
+  margin-top: 6px;
+  max-height: 200px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.vs-heatmap-match-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.16);
+  background: rgba(128, 128, 128, 0.05);
+  color: inherit;
+  font-size: 10.5px;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.vs-heatmap-match-item:hover {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.42);
+}
+
+.vs-heatmap-match-item.current {
+  background: rgba(37, 99, 235, 0.12);
+  border-color: rgba(37, 99, 235, 0.45);
+  font-weight: 600;
+}
+
+.vs-heatmap-match-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.vs-heatmap-match-time {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vs-heatmap-match-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  opacity: 0.65;
+}
 `
 
 const FLAME_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`
@@ -348,6 +722,13 @@ function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsDat
     const errorPct = runCount > 0 ? Math.round((errorCount / runCount) * 100) : 0
     const successPct = runCount > 0 ? Math.max(0, 100 - errorPct) : 0
     const avgTimeMs = runCount > 0 ? Math.round(totalTimeMs / runCount) : 0
+    const mergedCodes: Record<string, number> = {}
+    if (a?.errorCodes) {
+      for (const [k, v] of Object.entries(a.errorCodes)) mergedCodes[k] = (mergedCodes[k] || 0) + v
+    }
+    if (b?.errorCodes) {
+      for (const [k, v] of Object.entries(b.errorCodes)) mergedCodes[k] = (mergedCodes[k] || 0) + v
+    }
     steps[id] = {
       runCount,
       successCount,
@@ -357,7 +738,16 @@ function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsDat
       errorPct,
       avgTimeMs,
       totalTimeMs,
+      ...(Object.keys(mergedCodes).length > 0 ? { errorCodes: mergedCodes } : {}),
     }
+  }
+
+  const seenHitIds = new Set<string>()
+  const mergedLogs: HeatmapLogEntry[] = []
+  for (const entry of [...(base.logs || []), ...(chunk.logs || [])]) {
+    if (!entry.flowHitId || seenHitIds.has(entry.flowHitId)) continue
+    seenHitIds.add(entry.flowHitId)
+    mergedLogs.push(entry)
   }
 
   return {
@@ -370,7 +760,29 @@ function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsDat
     nextPage: chunk.nextPage,
     truncated: chunk.hasMore,
     steps,
+    logs: mergedLogs,
   }
+}
+
+function formatLogTime(ts: string | null): string {
+  if (!ts) return 'Unknown time'
+  const d = new Date(ts)
+  if (Number.isNaN(d.getTime())) return ts
+  return d.toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+function formatStepLabel(stepId: string): string {
+  return stepId.replace(/_/g, ' ').trim() || stepId
+}
+
+interface StepFilterValue {
+  status: 'success' | 'failed'
+  codes?: Set<string>
 }
 
 export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapController {
@@ -380,6 +792,10 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
   let cancelLoadAll = false
   let dead = false
   let statsCache: { scriptId: string; data: HeatmapStatsData; ts: number } | null = null
+  let stepFilters = new Map<string, StepFilterValue>()
+  let showMatchList = false
+  let activePopoverStepId: string | null = null
+  let hidePopoverTimer: number | undefined
   let applyTimer: number | undefined
   let observer: MutationObserver | null = null
 
@@ -395,7 +811,224 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     { borderColor: string; background: string; boxShadow: string; opacity: string; position: string; overflow: string }
   >()
 
+  function getMatchingLogs(data: HeatmapStatsData | null): HeatmapLogEntry[] {
+    if (!data?.logs || stepFilters.size === 0) return []
+    const entries = Array.from(stepFilters.entries())
+    return data.logs.filter((log) =>
+      entries.every(([stepId, filter]) => {
+        if (log.steps[stepId] !== filter.status) return false
+        if (filter.status === 'failed' && filter.codes && filter.codes.size > 0) {
+          const code = log.stepCodes?.[stepId] || 'err'
+          return filter.codes.has(code)
+        }
+        return true
+      })
+    )
+  }
+
+  function clearHidePopoverTimer(): void {
+    if (hidePopoverTimer !== undefined) {
+      window.clearTimeout(hidePopoverTimer)
+      hidePopoverTimer = undefined
+    }
+  }
+
+  function hidePopover(): void {
+    clearHidePopoverTimer()
+    activePopoverStepId = null
+    document.getElementById(POPOVER_ID)?.remove()
+  }
+
+  function scheduleHidePopover(): void {
+    clearHidePopoverTimer()
+    hidePopoverTimer = window.setTimeout(() => {
+      hidePopoverTimer = undefined
+      activePopoverStepId = null
+      document.getElementById(POPOVER_ID)?.remove()
+    }, 180)
+  }
+
+  function refreshAfterFilterChange(stepId: string): void {
+    const scriptId = getScriptIdFromPath() || ''
+    const data = statsCache && statsCache.scriptId === scriptId ? statsCache.data : null
+    renderControls()
+    if (data) applyHeatmapToDom(data)
+    if (activePopoverStepId === stepId && data) {
+      const badgeEl = document.querySelector<HTMLElement>(`.${BADGE_CLASS}[data-step-id="${window.CSS.escape(stepId)}"]`)
+      if (badgeEl) showChipPopover(badgeEl, stepId, data)
+    }
+  }
+
+  function toggleStepFilter(stepId: string, status: 'success' | 'failed'): void {
+    const existing = stepFilters.get(stepId)
+    if (existing && existing.status === status && (!existing.codes || existing.codes.size === 0)) {
+      stepFilters.delete(stepId)
+    } else {
+      stepFilters.set(stepId, { status })
+      showMatchList = true
+    }
+    refreshAfterFilterChange(stepId)
+  }
+
+  function toggleStepErrorCode(stepId: string, code: string): void {
+    const existing = stepFilters.get(stepId)
+    const nextCodes = new Set<string>(existing && existing.status === 'failed' && existing.codes ? existing.codes : [])
+    if (nextCodes.has(code)) {
+      nextCodes.delete(code)
+    } else {
+      nextCodes.add(code)
+    }
+    if (nextCodes.size === 0) {
+      stepFilters.delete(stepId)
+    } else {
+      stepFilters.set(stepId, { status: 'failed', codes: nextCodes })
+      showMatchList = true
+    }
+    refreshAfterFilterChange(stepId)
+  }
+
+  function showChipPopover(badgeEl: HTMLElement, stepId: string, data: HeatmapStatsData): void {
+    clearHidePopoverTimer()
+    activePopoverStepId = stepId
+
+    const stat: StepHeatmapStat = data.steps[stepId] || {
+      runCount: 0,
+      successCount: 0,
+      errorCount: 0,
+      volumePct: 0,
+      successPct: 0,
+      errorPct: 0,
+      avgTimeMs: 0,
+    }
+    const heat = computeHeatStyle(stat, isDark())
+    const currentFilter = stepFilters.get(stepId)
+
+    let pop = document.getElementById(POPOVER_ID)
+    if (!pop) {
+      pop = document.createElement('div')
+      pop.id = POPOVER_ID
+      pop.addEventListener('mouseenter', clearHidePopoverTimer)
+      pop.addEventListener('mouseleave', scheduleHidePopover)
+      document.body.appendChild(pop)
+    }
+
+    pop.replaceChildren()
+
+    const head = document.createElement('div')
+    head.className = 'vs-hp-head'
+    const title = document.createElement('div')
+    title.className = 'vs-hp-title'
+    title.textContent = formatStepLabel(stepId)
+    head.appendChild(title)
+
+    const vol = document.createElement('span')
+    vol.className = 'vs-hp-vol'
+    vol.style.background = heat.badgeBg
+    vol.textContent = `${stat.volumePct}%`
+    head.appendChild(vol)
+    pop.appendChild(head)
+
+    const meta = document.createElement('div')
+    meta.className = 'vs-hp-meta'
+    meta.textContent =
+      stat.runCount > 0
+        ? `${stat.runCount}/${data.totalLogs} runs • avg ${stat.avgTimeMs}ms`
+        : `0/${data.totalLogs} runs — not hit in analyzed logs`
+    pop.appendChild(meta)
+
+    if (stat.runCount > 0) {
+      const bar = document.createElement('div')
+      bar.className = 'vs-hp-bar'
+      const okBar = document.createElement('div')
+      okBar.className = 'vs-hp-bar-ok'
+      okBar.style.width = `${stat.successPct}%`
+      const errBar = document.createElement('div')
+      errBar.className = 'vs-hp-bar-err'
+      errBar.style.width = `${stat.errorPct}%`
+      bar.appendChild(okBar)
+      bar.appendChild(errBar)
+      pop.appendChild(bar)
+    }
+
+    const filterLabel = document.createElement('div')
+    filterLabel.className = 'vs-hp-filter-label'
+    filterLabel.textContent = 'Filter logs by this step'
+    pop.appendChild(filterLabel)
+
+    const actions = document.createElement('div')
+    actions.className = 'vs-hp-actions'
+
+    const okBtn = document.createElement('button')
+    okBtn.type = 'button'
+    okBtn.className = `vs-hp-btn ok${currentFilter?.status === 'success' ? ' active' : ''}`
+    okBtn.textContent = `✓ Success (${stat.successCount})`
+    okBtn.addEventListener('click', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      toggleStepFilter(stepId, 'success')
+    })
+
+    const errBtn = document.createElement('button')
+    errBtn.type = 'button'
+    errBtn.className = `vs-hp-btn err${currentFilter?.status === 'failed' && (!currentFilter.codes || currentFilter.codes.size === 0) ? ' active' : ''}`
+    errBtn.textContent = `✗ Failed (${stat.errorCount})`
+    errBtn.addEventListener('click', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      toggleStepFilter(stepId, 'failed')
+    })
+
+    actions.appendChild(okBtn)
+    actions.appendChild(errBtn)
+    pop.appendChild(actions)
+
+    const codeEntries = stat.errorCodes
+      ? Object.entries(stat.errorCodes).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
+      : []
+    if (codeEntries.length > 0) {
+      const codesWrap = document.createElement('div')
+      codesWrap.className = 'vs-hp-codes-wrap'
+      const codesLabel = document.createElement('div')
+      codesLabel.className = 'vs-hp-filter-label'
+      codesLabel.textContent = 'Filter by error code'
+      codesWrap.appendChild(codesLabel)
+
+      const codesRow = document.createElement('div')
+      codesRow.className = 'vs-hp-codes'
+      for (const [code, count] of codeEntries) {
+        const isCodeActive = currentFilter?.status === 'failed' && Boolean(currentFilter.codes?.has(code))
+        const codeBtn = document.createElement('button')
+        codeBtn.type = 'button'
+        codeBtn.className = `vs-hp-code-btn${isCodeActive ? ' active' : ''}`
+        codeBtn.textContent = `${code} (${count})`
+        codeBtn.title = `Filter logs where ${formatStepLabel(stepId)} failed with ${code}`
+        codeBtn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          toggleStepErrorCode(stepId, code)
+        })
+        codesRow.appendChild(codeBtn)
+      }
+      codesWrap.appendChild(codesRow)
+      pop.appendChild(codesWrap)
+    }
+
+    // Position neatly below or above the hovered percentage chip, clamped inside viewport
+    const r = badgeEl.getBoundingClientRect()
+    const popW = 272
+    const popH = pop.offsetHeight || 136
+    let left = r.left + r.width / 2 - popW / 2
+    left = Math.max(12, Math.min(window.innerWidth - popW - 12, left))
+    let top = r.bottom + 8
+    if (top + popH > window.innerHeight - 12) {
+      top = Math.max(12, r.top - popH - 8)
+    }
+    pop.style.left = `${left}px`
+    pop.style.top = `${top}px`
+  }
+
   function clearHeatmapFromDom(): void {
+    hidePopover()
     document.documentElement.classList.remove('vs-heatmap-active')
     document.querySelectorAll<HTMLElement>(`.${BADGE_CLASS}`).forEach((el) => el.remove())
     document.querySelectorAll<HTMLElement>(`[${APPLIED_ATTR}="1"]`).forEach((el) => {
@@ -453,7 +1086,6 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     if (!active || !isPublishedRoute() || dead) return
     document.documentElement.classList.add('vs-heatmap-active')
     const dark = isDark()
-    const total = data.totalLogs
 
     const cards = document.querySelectorAll<HTMLElement>('.MuiCard-root[id]')
     const badgedIds = new Set<string>()
@@ -485,18 +1117,40 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         if (!badge) {
           badge = document.createElement('div')
           badge.className = BADGE_CLASS
+          badge.setAttribute('data-step-id', id)
+          badge.addEventListener('mouseenter', () => {
+            const curScriptId = getScriptIdFromPath() || ''
+            const curData = statsCache && statsCache.scriptId === curScriptId ? statsCache.data : null
+            if (curData) showChipPopover(badge!, id, curData)
+          })
+          badge.addEventListener('mouseleave', scheduleHidePopover)
+          badge.addEventListener('click', (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            const curScriptId = getScriptIdFromPath() || ''
+            const curData = statsCache && statsCache.scriptId === curScriptId ? statsCache.data : null
+            if (curData) showChipPopover(badge!, id, curData)
+          })
           card.appendChild(badge)
         }
         badge.style.background = heat.badgeBg
+        const activeFilter = stepFilters.get(id)
+        badge.classList.toggle('vs-hm-filter-success', activeFilter?.status === 'success')
+        badge.classList.toggle('vs-hm-filter-failed', activeFilter?.status === 'failed')
+        const filterMark =
+          activeFilter?.status === 'success'
+            ? ' ✓'
+            : activeFilter?.status === 'failed'
+              ? activeFilter.codes && activeFilter.codes.size > 0
+                ? ` ✗ ${Array.from(activeFilter.codes).join(',')}`
+                : ' ✗'
+              : ''
         if (stat.errorCount > 0) {
-          badge.innerHTML = `<span>${stat.volumePct}%</span><span class="vs-hm-err">${stat.errorPct}% err</span>`
+          badge.innerHTML = `<span>${stat.volumePct}%</span><span class="vs-hm-err">${stat.errorPct}% err</span>${filterMark ? `<span>${filterMark}</span>` : ''}`
         } else {
-          badge.textContent = `${stat.volumePct}%`
+          badge.textContent = `${stat.volumePct}%${filterMark}`
         }
-        badge.title =
-          stat.runCount > 0
-            ? `Runs: ${stat.runCount}/${total} (${stat.volumePct}%) | Success: ${stat.successCount} (${stat.successPct}%) | Error: ${stat.errorCount} (${stat.errorPct}%) | Avg: ${stat.avgTimeMs}ms`
-            : `Runs: 0/${total} (0%) — Not executed in analyzed logs`
+        badge.removeAttribute('title')
       }
     }
   }
@@ -581,8 +1235,123 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
 
       const errNote = document.createElement('div')
       errNote.className = 'vs-heatmap-error-note'
-      errNote.innerHTML = '<span class="vs-heatmap-error-dot"></span><span>Red highlight = step has errors (% shown on badge)</span>'
+      errNote.innerHTML = '<span class="vs-heatmap-error-dot"></span><span>Hover any % chip to filter logs by step</span>'
       legend.appendChild(errNote)
+
+      if (stepFilters.size > 0) {
+        const filtersBox = document.createElement('div')
+        filtersBox.className = 'vs-heatmap-filters'
+
+        const fHead = document.createElement('div')
+        fHead.className = 'vs-heatmap-filters-head'
+        const fTitle = document.createElement('span')
+        fTitle.textContent = `Active Filters (${stepFilters.size})`
+        fHead.appendChild(fTitle)
+
+        const clearBtn = document.createElement('button')
+        clearBtn.type = 'button'
+        clearBtn.className = 'vs-heatmap-clear-btn'
+        clearBtn.textContent = 'Clear'
+        clearBtn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          stepFilters.clear()
+          showMatchList = false
+          renderControls()
+          applyHeatmapToDom(data)
+        })
+        fHead.appendChild(clearBtn)
+        filtersBox.appendChild(fHead)
+
+        const chips = document.createElement('div')
+        chips.className = 'vs-heatmap-filter-chips'
+        for (const [fStepId, fVal] of stepFilters.entries()) {
+          const chip = document.createElement('span')
+          chip.className = `vs-heatmap-filter-chip ${fVal.status}`
+          const nameSpan = document.createElement('span')
+          nameSpan.className = 'vs-heatmap-filter-chip-name'
+          const codeLabel =
+            fVal.status === 'failed' && fVal.codes && fVal.codes.size > 0
+              ? ` ${Array.from(fVal.codes).join(', ')}`
+              : ''
+          nameSpan.textContent = `${formatStepLabel(fStepId)} · ${fVal.status === 'success' ? 'OK' : 'Err'}${codeLabel}`
+          nameSpan.title = `${fStepId} (${fVal.status}${codeLabel})`
+          const xBtn = document.createElement('button')
+          xBtn.type = 'button'
+          xBtn.className = 'vs-heatmap-filter-chip-x'
+          xBtn.textContent = '×'
+          xBtn.title = 'Remove filter'
+          xBtn.addEventListener('click', (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            stepFilters.delete(fStepId)
+            renderControls()
+            applyHeatmapToDom(data)
+          })
+          chip.appendChild(nameSpan)
+          chip.appendChild(xBtn)
+          chips.appendChild(chip)
+        }
+        filtersBox.appendChild(chips)
+
+        const matches = getMatchingLogs(data)
+        const matchRow = document.createElement('div')
+        matchRow.className = 'vs-heatmap-match-row'
+        const matchCount = document.createElement('span')
+        matchCount.textContent = `${matches.length} matching log${matches.length === 1 ? '' : 's'}`
+        matchRow.appendChild(matchCount)
+
+        if (matches.length > 0) {
+          const toggleListBtn = document.createElement('button')
+          toggleListBtn.type = 'button'
+          toggleListBtn.className = 'vs-heatmap-match-toggle'
+          toggleListBtn.textContent = showMatchList ? 'Hide logs' : 'Show logs'
+          toggleListBtn.addEventListener('click', (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            showMatchList = !showMatchList
+            renderControls()
+          })
+          matchRow.appendChild(toggleListBtn)
+        }
+        filtersBox.appendChild(matchRow)
+
+        if (showMatchList && matches.length > 0) {
+          const list = document.createElement('div')
+          list.className = 'vs-heatmap-match-list'
+          const currentHitId = new URLSearchParams(window.location.search).get('flowhitid') || ''
+          for (const entry of matches.slice(0, 100)) {
+            const rowBtn = document.createElement('button')
+            rowBtn.type = 'button'
+            rowBtn.className = `vs-heatmap-match-item${entry.flowHitId === currentHitId ? ' current' : ''}`
+            const dot = document.createElement('span')
+            dot.className = 'vs-heatmap-match-dot'
+            dot.style.background =
+              entry.status === 'success' ? '#16a34a' : entry.status === 'failed' ? '#ef4444' : '#64748b'
+            const timeEl = document.createElement('span')
+            timeEl.className = 'vs-heatmap-match-time'
+            timeEl.textContent = formatLogTime(entry.timestamp)
+            const idEl = document.createElement('span')
+            idEl.className = 'vs-heatmap-match-id'
+            idEl.textContent = entry.flowHitId.slice(-6)
+            rowBtn.appendChild(dot)
+            rowBtn.appendChild(timeEl)
+            rowBtn.appendChild(idEl)
+            rowBtn.title = `Open log ${entry.flowHitId}`
+            rowBtn.addEventListener('click', (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              const url = new URL(window.location.href)
+              url.searchParams.set('flowhitid', entry.flowHitId)
+              bridge.navigate(url.pathname + url.search + url.hash)
+            })
+            list.appendChild(rowBtn)
+          }
+          filtersBox.appendChild(list)
+        }
+
+        legend.appendChild(filtersBox)
+      }
 
       if (data.hasMore || loadingAll) {
         const actions = document.createElement('div')
@@ -686,6 +1455,10 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       const data = await bridge.getHeatmapStats(scriptId, 1, 25)
       if (dead || !active || !isPublishedRoute()) return
       if (data) {
+        if (statsCache && statsCache.scriptId !== scriptId) {
+          stepFilters.clear()
+          showMatchList = false
+        }
         statsCache = { scriptId, data, ts: Date.now() }
         renderControls()
         applyHeatmapToDom(data)
@@ -702,6 +1475,8 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     if (!active) {
       cancelLoadAll = true
       loadingAll = false
+      stepFilters.clear()
+      showMatchList = false
       clearHeatmapFromDom()
       renderControls()
       return
@@ -728,7 +1503,12 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     if (dead) return
     for (const m of mutations) {
       const target = m.target as HTMLElement | null
-      if (target && (target.closest(`#${TOGGLE_WRAP_ID}`) || target.classList?.contains(BADGE_CLASS))) {
+      if (
+        target &&
+        (target.closest(`#${TOGGLE_WRAP_ID}`) ||
+          target.closest(`#${POPOVER_ID}`) ||
+          target.classList?.contains(BADGE_CLASS))
+      ) {
         continue
       }
       scheduleSync()
@@ -746,6 +1526,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     destroy() {
       dead = true
       if (applyTimer !== undefined) clearTimeout(applyTimer)
+      clearHidePopoverTimer()
       observer?.disconnect()
       clearHeatmapFromDom()
       document.getElementById(TOGGLE_WRAP_ID)?.remove()

@@ -24,6 +24,7 @@ import {
   type FlowGraphNode,
   type FlowStepStatus,
   type HeatmapStatsData,
+  type HeatmapLogEntry,
   type StepHeatmapStat,
   type FlowGraphPort,
   type FlowGraphConnection,
@@ -1182,7 +1183,11 @@ function install(): void {
       let hasMore = false
       let pagesFetched = 0
 
-      const acc = new Map<string, { runCount: number; successCount: number; errorCount: number; totalTimeMs: number }>()
+      const acc = new Map<
+        string,
+        { runCount: number; successCount: number; errorCount: number; totalTimeMs: number; errorCodes: Record<string, number> }
+      >()
+      const logs: HeatmapLogEntry[] = []
 
       const fetchPage = async (page: number): Promise<unknown[] | null> => {
         const qs = new URLSearchParams({
@@ -1229,9 +1234,16 @@ function install(): void {
             const row = obj(item)
             totalLogs++
             const rowStatus = typeof row.status === 'string' ? row.status.toLowerCase() : ''
-            if (rowStatus === 'success') successLogs++
-            else if (rowStatus === 'failed' || rowStatus === 'error') failedLogs++
-            else otherLogs++
+            let normalizedStatus: 'success' | 'failed' | 'other' = 'other'
+            if (rowStatus === 'success') {
+              successLogs++
+              normalizedStatus = 'success'
+            } else if (rowStatus === 'failed' || rowStatus === 'error') {
+              failedLogs++
+              normalizedStatus = 'failed'
+            } else {
+              otherLogs++
+            }
 
             const vals = obj(tryParse(row.valsJson ?? row.vals))
             const respSnap = obj(tryParse(row.responseSnapshotJsonData ?? row.responseSnapshot))
@@ -1241,6 +1253,8 @@ function install(): void {
             const stepOrderList = Array.isArray(rawStepOrder) ? rawStepOrder : []
 
             const seenInRun = new Set<string>()
+            const stepOutcomes: Record<string, 'success' | 'failed'> = {}
+            const stepCodes: Record<string, string> = {}
             for (const entryRaw of stepOrderList) {
               const entry = obj(entryRaw)
               const id = typeof entry.id === 'string' ? entry.id : ''
@@ -1261,15 +1275,45 @@ function install(): void {
                 errorData[id] !== undefined
               const timeTaken = typeof entry.timeTaken === 'number' && entry.timeTaken >= 0 ? entry.timeTaken : 0
 
+              stepOutcomes[id] = hasStepErr ? 'failed' : 'success'
+
               let cur = acc.get(id)
               if (!cur) {
-                cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0 }
+                cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0, errorCodes: {} }
                 acc.set(id, cur)
               }
               cur.runCount++
-              if (hasStepErr) cur.errorCount++
-              else cur.successCount++
+              if (hasStepErr) {
+                cur.errorCount++
+                const errCode =
+                  statusNum > 0
+                    ? String(statusNum)
+                    : typeof entry.status === 'string' && entry.status.trim()
+                      ? entry.status.trim()
+                      : 'err'
+                stepCodes[id] = errCode
+                cur.errorCodes[errCode] = (cur.errorCodes[errCode] || 0) + 1
+              } else {
+                cur.successCount++
+              }
               cur.totalTimeMs += timeTaken
+            }
+
+            const flowHitId = typeof row.flowHitId === 'string' ? row.flowHitId : ''
+            if (flowHitId) {
+              const ts =
+                typeof row.requestTimestamp === 'string'
+                  ? row.requestTimestamp
+                  : typeof row.createdAt === 'string'
+                    ? row.createdAt
+                    : null
+              logs.push({
+                flowHitId,
+                timestamp: ts,
+                status: normalizedStatus,
+                steps: stepOutcomes,
+                ...(Object.keys(stepCodes).length > 0 ? { stepCodes } : {}),
+              })
             }
           }
 
@@ -1299,6 +1343,7 @@ function install(): void {
           errorPct,
           avgTimeMs,
           totalTimeMs: cur.totalTimeMs,
+          ...(Object.keys(cur.errorCodes).length > 0 ? { errorCodes: cur.errorCodes } : {}),
         }
       }
 
@@ -1312,6 +1357,7 @@ function install(): void {
         nextPage: hasMore ? startPage + pagesFetched : undefined,
         truncated: hasMore,
         steps,
+        logs,
       }
     } catch {
       return null

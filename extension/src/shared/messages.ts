@@ -299,6 +299,17 @@ export interface StepHeatmapStat {
   errorPct: number
   avgTimeMs: number
   totalTimeMs?: number
+  /** Error status code -> occurrence count (e.g. { "400": 38, "401": 3, "408": 2 }) */
+  errorCodes?: Record<string, number>
+}
+
+export interface HeatmapLogEntry {
+  flowHitId: string
+  timestamp: string | null
+  status: 'success' | 'failed' | 'other'
+  steps: Record<string, 'success' | 'failed'>
+  /** Failed stepId -> error status code string (e.g. "400", "401", "408") */
+  stepCodes?: Record<string, string>
 }
 
 export interface HeatmapStatsData {
@@ -311,6 +322,7 @@ export interface HeatmapStatsData {
   nextPage?: number
   truncated?: boolean
   steps: Record<string, StepHeatmapStat>
+  logs?: HeatmapLogEntry[]
 }
 
 export type PageToContentMsg =
