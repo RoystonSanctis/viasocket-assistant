@@ -255,6 +255,10 @@ html.vs-heatmap-active .main-block > .MuiCard-root.absolute {
   box-shadow: 0 0 0 2px #16a34a, 0 3px 10px rgba(22, 163, 74, 0.35);
 }
 
+.${BADGE_CLASS}.vs-hm-filter-false {
+  box-shadow: 0 0 0 2px #64748b, 0 3px 10px rgba(100, 116, 139, 0.35);
+}
+
 .${BADGE_CLASS}.vs-hm-filter-failed {
   box-shadow: 0 0 0 2px #dc2626, 0 3px 10px rgba(220, 38, 38, 0.38);
 }
@@ -328,6 +332,11 @@ body.dark #${POPOVER_ID} {
   height: 100%;
 }
 
+#${POPOVER_ID} .vs-hp-bar-false {
+  background: #64748b;
+  height: 100%;
+}
+
 #${POPOVER_ID} .vs-hp-bar-err {
   background: #ef4444;
   height: 100%;
@@ -375,6 +384,24 @@ body.dark #${POPOVER_ID} {
 #${POPOVER_ID} .vs-hp-btn.ok.active {
   background: #16a34a;
   border-color: #16a34a;
+  color: #ffffff;
+}
+
+#${POPOVER_ID} .vs-hp-btn.false:hover {
+  border-color: #64748b;
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+}
+
+.vs-theme-dark #${POPOVER_ID} .vs-hp-btn.false:hover,
+html.dark #${POPOVER_ID} .vs-hp-btn.false:hover,
+body.dark #${POPOVER_ID} .vs-hp-btn.false:hover {
+  color: #cbd5e1;
+}
+
+#${POPOVER_ID} .vs-hp-btn.false.active {
+  background: #475569;
+  border-color: #475569;
   color: #ffffff;
 }
 
@@ -490,6 +517,18 @@ body.dark #${POPOVER_ID} .vs-hp-code-btn {
   border: 1px solid rgba(22, 163, 74, 0.35);
 }
 
+.vs-heatmap-filter-chip.false {
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.4);
+}
+
+.vs-theme-dark .vs-heatmap-filter-chip.false,
+html.dark .vs-heatmap-filter-chip.false,
+body.dark .vs-heatmap-filter-chip.false {
+  color: #cbd5e1;
+}
+
 .vs-heatmap-filter-chip.failed {
   background: rgba(239, 68, 68, 0.14);
   color: #dc2626;
@@ -504,7 +543,19 @@ body.dark .vs-heatmap-filter-chip.success {
 
 .vs-theme-dark .vs-heatmap-filter-chip.failed,
 html.dark .vs-heatmap-filter-chip.failed,
-body.dark .vs-heatmap-filter-chip.failed {
+body.dark .vs-heatmap-filter-chip.false {
+  background: rgba(100, 116, 139, 0.16);
+  color: #475569;
+  border: 1px solid rgba(100, 116, 139, 0.4);
+}
+
+.vs-theme-dark .vs-heatmap-filter-chip.false,
+html.dark .vs-heatmap-filter-chip.false,
+body.dark .vs-heatmap-filter-chip.false {
+  color: #cbd5e1;
+}
+
+.vs-heatmap-filter-chip.failed {
   color: #f87171;
 }
 
@@ -729,6 +780,9 @@ function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsDat
     if (b?.errorCodes) {
       for (const [k, v] of Object.entries(b.errorCodes)) mergedCodes[k] = (mergedCodes[k] || 0) + v
     }
+    const isIfBlock = Boolean(a?.isIfBlock || b?.isIfBlock)
+    const trueCount = (a?.trueCount || 0) + (b?.trueCount || 0)
+    const falseCount = (a?.falseCount || 0) + (b?.falseCount || 0)
     steps[id] = {
       runCount,
       successCount,
@@ -739,6 +793,7 @@ function mergeHeatmapStats(base: HeatmapStatsData | null, chunk: HeatmapStatsDat
       avgTimeMs,
       totalTimeMs,
       ...(Object.keys(mergedCodes).length > 0 ? { errorCodes: mergedCodes } : {}),
+      ...(isIfBlock ? { isIfBlock: true, trueCount, falseCount } : {}),
     }
   }
 
@@ -780,8 +835,10 @@ function formatStepLabel(stepId: string): string {
   return stepId.replace(/_/g, ' ').trim() || stepId
 }
 
+type StepFilterStatus = 'success' | 'failed' | 'true' | 'false'
+
 interface StepFilterValue {
-  status: 'success' | 'failed'
+  status: StepFilterStatus
   codes?: Set<string>
 }
 
@@ -816,6 +873,8 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     const entries = Array.from(stepFilters.entries())
     return data.logs.filter((log) =>
       entries.every(([stepId, filter]) => {
+        if (filter.status === 'true') return log.ifOutcomes?.[stepId] === 'true'
+        if (filter.status === 'false') return log.ifOutcomes?.[stepId] === 'false'
         if (log.steps[stepId] !== filter.status) return false
         if (filter.status === 'failed' && filter.codes && filter.codes.size > 0) {
           const code = log.stepCodes?.[stepId] || 'err'
@@ -859,7 +918,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     }
   }
 
-  function toggleStepFilter(stepId: string, status: 'success' | 'failed'): void {
+  function toggleStepFilter(stepId: string, status: StepFilterStatus): void {
     const existing = stepFilters.get(stepId)
     if (existing && existing.status === status && (!existing.codes || existing.codes.size === 0)) {
       stepFilters.delete(stepId)
@@ -928,15 +987,43 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     head.appendChild(vol)
     pop.appendChild(head)
 
+    const isIfCard = Boolean(stat.isIfBlock) || Boolean(badgeEl.closest('.main-block > .MuiCard-root.absolute'))
+    const trueCount = stat.trueCount ?? 0
+    const falseCount = stat.falseCount ?? 0
+    const totalIfEval = trueCount + falseCount + stat.errorCount
+
     const meta = document.createElement('div')
     meta.className = 'vs-hp-meta'
-    meta.textContent =
-      stat.runCount > 0
-        ? `${stat.runCount}/${data.totalLogs} runs • avg ${stat.avgTimeMs}ms`
-        : `0/${data.totalLogs} runs — not hit in analyzed logs`
+    if (isIfCard) {
+      meta.textContent =
+        totalIfEval > 0
+          ? `${trueCount} true • ${falseCount} false${stat.errorCount > 0 ? ` • ${stat.errorCount} err` : ''} (of ${data.totalLogs} logs)`
+          : `0/${data.totalLogs} evaluations — not hit in analyzed logs`
+    } else {
+      meta.textContent =
+        stat.runCount > 0
+          ? `${stat.runCount}/${data.totalLogs} runs • avg ${stat.avgTimeMs}ms`
+          : `0/${data.totalLogs} runs — not hit in analyzed logs`
+    }
     pop.appendChild(meta)
 
-    if (stat.runCount > 0) {
+    if (isIfCard && totalIfEval > 0) {
+      const bar = document.createElement('div')
+      bar.className = 'vs-hp-bar'
+      const tBar = document.createElement('div')
+      tBar.className = 'vs-hp-bar-ok'
+      tBar.style.width = `${Math.round((trueCount / totalIfEval) * 100)}%`
+      const fBar = document.createElement('div')
+      fBar.className = 'vs-hp-bar-false'
+      fBar.style.width = `${Math.round((falseCount / totalIfEval) * 100)}%`
+      const errBar = document.createElement('div')
+      errBar.className = 'vs-hp-bar-err'
+      errBar.style.width = `${Math.round((stat.errorCount / totalIfEval) * 100)}%`
+      bar.appendChild(tBar)
+      bar.appendChild(fBar)
+      bar.appendChild(errBar)
+      pop.appendChild(bar)
+    } else if (!isIfCard && stat.runCount > 0) {
       const bar = document.createElement('div')
       bar.className = 'vs-hp-bar'
       const okBar = document.createElement('div')
@@ -952,49 +1039,89 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
 
     const filterLabel = document.createElement('div')
     filterLabel.className = 'vs-hp-filter-label'
-    filterLabel.textContent = 'Filter logs by this step'
+    filterLabel.textContent = isIfCard ? 'Filter logs by condition' : 'Filter logs by this step'
     pop.appendChild(filterLabel)
 
     const actions = document.createElement('div')
     actions.className = 'vs-hp-actions'
 
-    const okBtn = document.createElement('button')
-    okBtn.type = 'button'
-    okBtn.className = `vs-hp-btn ok${currentFilter?.status === 'success' ? ' active' : ''}`
-    okBtn.textContent = `✓ Success (${stat.successCount})`
-    okBtn.addEventListener('click', (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      toggleStepFilter(stepId, 'success')
-    })
+    if (isIfCard) {
+      const trueBtn = document.createElement('button')
+      trueBtn.type = 'button'
+      trueBtn.className = `vs-hp-btn ok${currentFilter?.status === 'true' ? ' active' : ''}`
+      trueBtn.textContent = `✓ True (${trueCount})`
+      trueBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        toggleStepFilter(stepId, 'true')
+      })
 
-    const errBtn = document.createElement('button')
-    errBtn.type = 'button'
-    errBtn.className = `vs-hp-btn err${currentFilter?.status === 'failed' && (!currentFilter.codes || currentFilter.codes.size === 0) ? ' active' : ''}`
-    errBtn.textContent = `✗ Failed (${stat.errorCount})`
-    errBtn.addEventListener('click', (e) => {
-      e.preventDefault()
-      e.stopPropagation()
-      toggleStepFilter(stepId, 'failed')
-    })
+      const falseBtn = document.createElement('button')
+      falseBtn.type = 'button'
+      falseBtn.className = `vs-hp-btn false${currentFilter?.status === 'false' ? ' active' : ''}`
+      falseBtn.textContent = `✗ False (${falseCount})`
+      falseBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        toggleStepFilter(stepId, 'false')
+      })
 
-    actions.appendChild(okBtn)
-    actions.appendChild(errBtn)
+      actions.appendChild(trueBtn)
+      actions.appendChild(falseBtn)
+    } else {
+      const okBtn = document.createElement('button')
+      okBtn.type = 'button'
+      okBtn.className = `vs-hp-btn ok${currentFilter?.status === 'success' ? ' active' : ''}`
+      okBtn.textContent = `✓ Success (${stat.successCount})`
+      okBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        toggleStepFilter(stepId, 'success')
+      })
+
+      const errBtn = document.createElement('button')
+      errBtn.type = 'button'
+      errBtn.className = `vs-hp-btn err${currentFilter?.status === 'failed' && (!currentFilter.codes || currentFilter.codes.size === 0) ? ' active' : ''}`
+      errBtn.textContent = `✗ Failed (${stat.errorCount})`
+      errBtn.addEventListener('click', (e) => {
+        e.preventDefault()
+        e.stopPropagation()
+        toggleStepFilter(stepId, 'failed')
+      })
+
+      actions.appendChild(okBtn)
+      actions.appendChild(errBtn)
+    }
     pop.appendChild(actions)
 
     const codeEntries = stat.errorCodes
       ? Object.entries(stat.errorCodes).sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }))
       : []
-    if (codeEntries.length > 0) {
+    if ((isIfCard && stat.errorCount > 0) || codeEntries.length > 0) {
       const codesWrap = document.createElement('div')
       codesWrap.className = 'vs-hp-codes-wrap'
       const codesLabel = document.createElement('div')
       codesLabel.className = 'vs-hp-filter-label'
-      codesLabel.textContent = 'Filter by error code'
+      codesLabel.textContent = isIfCard ? 'Filter by error' : 'Filter by error code'
       codesWrap.appendChild(codesLabel)
 
       const codesRow = document.createElement('div')
       codesRow.className = 'vs-hp-codes'
+      if (isIfCard && stat.errorCount > 0) {
+        const allErrActive =
+          currentFilter?.status === 'failed' && (!currentFilter.codes || currentFilter.codes.size === 0)
+        const allErrBtn = document.createElement('button')
+        allErrBtn.type = 'button'
+        allErrBtn.className = `vs-hp-code-btn${allErrActive ? ' active' : ''}`
+        allErrBtn.textContent = `Error (${stat.errorCount})`
+        allErrBtn.title = `Filter logs where ${formatStepLabel(stepId)} errored`
+        allErrBtn.addEventListener('click', (e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          toggleStepFilter(stepId, 'failed')
+        })
+        codesRow.appendChild(allErrBtn)
+      }
       for (const [code, count] of codeEntries) {
         const isCodeActive = currentFilter?.status === 'failed' && Boolean(currentFilter.codes?.has(code))
         const codeBtn = document.createElement('button')
@@ -1135,16 +1262,24 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         }
         badge.style.background = heat.badgeBg
         const activeFilter = stepFilters.get(id)
-        badge.classList.toggle('vs-hm-filter-success', activeFilter?.status === 'success')
+        badge.classList.toggle(
+          'vs-hm-filter-success',
+          activeFilter?.status === 'success' || activeFilter?.status === 'true'
+        )
+        badge.classList.toggle('vs-hm-filter-false', activeFilter?.status === 'false')
         badge.classList.toggle('vs-hm-filter-failed', activeFilter?.status === 'failed')
         const filterMark =
           activeFilter?.status === 'success'
             ? ' ✓'
-            : activeFilter?.status === 'failed'
-              ? activeFilter.codes && activeFilter.codes.size > 0
-                ? ` ✗ ${Array.from(activeFilter.codes).join(',')}`
-                : ' ✗'
-              : ''
+            : activeFilter?.status === 'true'
+              ? ' ✓ T'
+              : activeFilter?.status === 'false'
+                ? ' ✗ F'
+                : activeFilter?.status === 'failed'
+                  ? activeFilter.codes && activeFilter.codes.size > 0
+                    ? ` ✗ ${Array.from(activeFilter.codes).join(',')}`
+                    : ' ✗'
+                  : ''
         if (stat.errorCount > 0) {
           badge.innerHTML = `<span>${stat.volumePct}%</span><span class="vs-hm-err">${stat.errorPct}% err</span>${filterMark ? `<span>${filterMark}</span>` : ''}`
         } else {
@@ -1267,15 +1402,29 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         chips.className = 'vs-heatmap-filter-chips'
         for (const [fStepId, fVal] of stepFilters.entries()) {
           const chip = document.createElement('span')
-          chip.className = `vs-heatmap-filter-chip ${fVal.status}`
+          const chipCls =
+            fVal.status === 'success' || fVal.status === 'true'
+              ? 'success'
+              : fVal.status === 'false'
+                ? 'false'
+                : 'failed'
+          chip.className = `vs-heatmap-filter-chip ${chipCls}`
           const nameSpan = document.createElement('span')
           nameSpan.className = 'vs-heatmap-filter-chip-name'
           const codeLabel =
             fVal.status === 'failed' && fVal.codes && fVal.codes.size > 0
               ? ` ${Array.from(fVal.codes).join(', ')}`
               : ''
-          nameSpan.textContent = `${formatStepLabel(fStepId)} · ${fVal.status === 'success' ? 'OK' : 'Err'}${codeLabel}`
-          nameSpan.title = `${fStepId} (${fVal.status}${codeLabel})`
+          const statusLabel =
+            fVal.status === 'success'
+              ? 'OK'
+              : fVal.status === 'true'
+                ? 'True'
+                : fVal.status === 'false'
+                  ? 'False'
+                  : 'Err'
+          nameSpan.textContent = `${formatStepLabel(fStepId)} · ${statusLabel}${codeLabel}`
+          nameSpan.title = `${fStepId} (${statusLabel}${codeLabel})`
           const xBtn = document.createElement('button')
           xBtn.type = 'button'
           xBtn.className = 'vs-heatmap-filter-chip-x'

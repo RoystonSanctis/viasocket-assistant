@@ -1185,7 +1185,16 @@ function install(): void {
 
       const acc = new Map<
         string,
-        { runCount: number; successCount: number; errorCount: number; totalTimeMs: number; errorCodes: Record<string, number> }
+        {
+          runCount: number
+          successCount: number
+          errorCount: number
+          totalTimeMs: number
+          errorCodes: Record<string, number>
+          isIfBlock: boolean
+          trueCount: number
+          falseCount: number
+        }
       >()
       const logs: HeatmapLogEntry[] = []
 
@@ -1255,16 +1264,15 @@ function install(): void {
             const seenInRun = new Set<string>()
             const stepOutcomes: Record<string, 'success' | 'failed'> = {}
             const stepCodes: Record<string, string> = {}
+            const ifOutcomes: Record<string, 'true' | 'false'> = {}
             for (const entryRaw of stepOrderList) {
               const entry = obj(entryRaw)
               const id = typeof entry.id === 'string' ? entry.id : ''
               if (!id || seenInRun.has(id)) continue
 
               const stepType = typeof entry.type === 'string' ? entry.type : ''
+              const isIfBlock = stepType === 'ifBlock'
               const branchVal = typeof respSnap[id] === 'boolean' ? respSnap[id] : vals[id]
-              if (stepType === 'ifBlock' && typeof branchVal === 'boolean' && branchVal === false) {
-                continue
-              }
 
               seenInRun.add(id)
               const statusNum = typeof entry.status === 'number' ? entry.status : 0
@@ -1275,15 +1283,25 @@ function install(): void {
                 errorData[id] !== undefined
               const timeTaken = typeof entry.timeTaken === 'number' && entry.timeTaken >= 0 ? entry.timeTaken : 0
 
-              stepOutcomes[id] = hasStepErr ? 'failed' : 'success'
-
               let cur = acc.get(id)
               if (!cur) {
-                cur = { runCount: 0, successCount: 0, errorCount: 0, totalTimeMs: 0, errorCodes: {} }
+                cur = {
+                  runCount: 0,
+                  successCount: 0,
+                  errorCount: 0,
+                  totalTimeMs: 0,
+                  errorCodes: {},
+                  isIfBlock: false,
+                  trueCount: 0,
+                  falseCount: 0,
+                }
                 acc.set(id, cur)
               }
-              cur.runCount++
+              if (isIfBlock) cur.isIfBlock = true
+
               if (hasStepErr) {
+                stepOutcomes[id] = 'failed'
+                cur.runCount++
                 cur.errorCount++
                 const errCode =
                   statusNum > 0
@@ -1293,10 +1311,25 @@ function install(): void {
                       : 'err'
                 stepCodes[id] = errCode
                 cur.errorCodes[errCode] = (cur.errorCodes[errCode] || 0) + 1
+                cur.totalTimeMs += timeTaken
+              } else if (isIfBlock && typeof branchVal === 'boolean') {
+                if (branchVal) {
+                  cur.trueCount++
+                  cur.runCount++
+                  cur.successCount++
+                  cur.totalTimeMs += timeTaken
+                  stepOutcomes[id] = 'success'
+                  ifOutcomes[id] = 'true'
+                } else {
+                  cur.falseCount++
+                  ifOutcomes[id] = 'false'
+                }
               } else {
+                stepOutcomes[id] = 'success'
+                cur.runCount++
                 cur.successCount++
+                cur.totalTimeMs += timeTaken
               }
-              cur.totalTimeMs += timeTaken
             }
 
             const flowHitId = typeof row.flowHitId === 'string' ? row.flowHitId : ''
@@ -1313,6 +1346,7 @@ function install(): void {
                 status: normalizedStatus,
                 steps: stepOutcomes,
                 ...(Object.keys(stepCodes).length > 0 ? { stepCodes } : {}),
+                ...(Object.keys(ifOutcomes).length > 0 ? { ifOutcomes } : {}),
               })
             }
           }
@@ -1344,6 +1378,7 @@ function install(): void {
           avgTimeMs,
           totalTimeMs: cur.totalTimeMs,
           ...(Object.keys(cur.errorCodes).length > 0 ? { errorCodes: cur.errorCodes } : {}),
+          ...(cur.isIfBlock ? { isIfBlock: true, trueCount: cur.trueCount, falseCount: cur.falseCount } : {}),
         }
       }
 

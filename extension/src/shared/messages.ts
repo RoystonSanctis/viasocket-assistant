@@ -301,6 +301,12 @@ export interface StepHeatmapStat {
   totalTimeMs?: number
   /** Error status code -> occurrence count (e.g. { "400": 38, "401": 3, "408": 2 }) */
   errorCodes?: Record<string, number>
+  /** True for IF / ELSE condition blocks */
+  isIfBlock?: boolean
+  /** Number of logs where an IF / ELSE condition evaluated to true */
+  trueCount?: number
+  /** Number of logs where an IF / ELSE condition evaluated to false */
+  falseCount?: number
 }
 
 export interface HeatmapLogEntry {
@@ -310,6 +316,8 @@ export interface HeatmapLogEntry {
   steps: Record<string, 'success' | 'failed'>
   /** Failed stepId -> error status code string (e.g. "400", "401", "408") */
   stepCodes?: Record<string, string>
+  /** Evaluated IF/ELSE stepId -> 'true' | 'false' */
+  ifOutcomes?: Record<string, 'true' | 'false'>
 }
 
 export interface HeatmapStatsData {
