@@ -16,7 +16,7 @@ The assistant lives directly on your viaSocket workflow canvas as **SOCKET**, an
   <img src="docs/mascot-reactions.svg" alt="viaSocket Assistant SOCKET Reactions" width="100%">
 </p>
 
-> 🎮 **Interactive Prototype:** Open [docs/reactions-demo.html](docs/reactions-demo.html) in your browser to test roaming, dragging, parking, and all 8 reaction states.
+> 🎮 **Interactive Prototype:** Open the [live reactions demo](https://roystonsanctis.github.io/viasocket-assistant/reactions-demo.html) in your browser to test roaming, dragging, parking, and all 8 reaction states.
 
 ### Reaction modes & moods
 
