@@ -2,7 +2,7 @@
 
 > Aligned with official Google Chrome Web Store guidelines:  
 > [Creating a great listing page](https://developer.chrome.com/docs/webstore/best-listing)  
-> Last Updated: 2026-11-25 (v0.6.1)
+> Last Updated: 2026-12-26 (v0.7.1)
 
 ---
 
@@ -60,13 +60,22 @@ Add a JS step with the + button on the Flow view, delete steps from the step men
 Add app actions inside a JavaScript step with a full form: connection picker, dropdowns that load from the app, generated fields and data mapping. SOCKET writes the call into your code and keeps the form and the code in sync.
 
 📊 Interactive Dependency Graph
-Switch to the Graph view tab anytime (in both standard and AI flows) to inspect your workflow's data flow. See step inputs, outputs, sample responses, multipath if-conditions, delays, break nodes, independent steps and active execution paths—plus hover tracing and Spacebar path locking.
+Switch to the Graph view tab anytime (in both standard and AI flows) to inspect your workflow's data flow—or click the hover icon on any step in the Flow tab to jump straight into Graph Debug mode centered and locked on that step. See step inputs, outputs, sample responses, multipath if-conditions, delays, break nodes, independent steps and active execution paths—plus hover tracing and Spacebar path locking.
+
+🔥 Published Tab Heat Map & Multi-Step Filtering
+Toggle the centered Heat Map controls in the Published tab to visualize execution volume and error rates across your runs with Load +1,000 and Analyze All pagination. Hover any step's percentage chip for an interactive popover to filter logs directly by Success or Failed, True or False (for IF/ELSE conditions), or specific error codes across multiple steps at once—and open matching runs right from the collapsible legend panel without leaving the Published tab.
+
+⏱️ Logs Timeline Waterfall View
+Switch any log run into a latency waterfall view to analyze how long steps took to execute, wait and queue durations, total run latency, and overlapping or dependent steps in both light and dark modes.
+
+📤 Export & Download Logs
+Download log runs—including inputs, outputs and timestamps—directly from the Download Log button in the Logs tab or inside the Filter Flow Logs modal (right before Re-run flow). Exports match your currently selected filters and are completely read-only, with a persistent filter bar and expand/collapse toggle even on short or Break runs.
 
 🔄 Smart Step Rename
 Rename any step even after it is used in downstream steps or custom responses. The assistant cascades and updates all variable paths across the flow before saving.
 
 📥 Response & Input Data inspection
-Inspect live response payloads and step input data—including all variables used by JavaScript steps—in dedicated tabs with syntax highlighting, array counts and one-click path copying.
+Inspect live response payloads and step input data—including all variables used by JavaScript steps—in dedicated tabs on both the Flow and Logs views with syntax highlighting, array counts and one-click path copying.
 
 📋 Copy, paste, export and import
 Copy a step with its code, mappings and app settings, and paste it into another flow or account. Export a whole flow to a file and import it anywhere.
