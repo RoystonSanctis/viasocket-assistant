@@ -4013,7 +4013,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     })
   }
 
-  const FLOW_JUMP_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.9;"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>`
+  const FLOW_JUMP_SVG = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;flex-shrink:0;opacity:0.9;"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>`
 
   function extractFlowSlugFromMenuBtn(btn: HTMLElement): string | null {
     if (btn.closest('.measure-wrapper')) return null
@@ -4059,7 +4059,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         : 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters'
       item.style.display = 'flex'
       item.style.alignItems = 'center'
-      item.style.gap = '10px'
+      item.style.gap = '12px'
       item.innerHTML = `${FLOW_JUMP_SVG}<span>Graph</span>`
       item.addEventListener('click', (ev) => {
         ev.preventDefault()
@@ -6028,9 +6028,9 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
             : 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters'
           item.style.display = 'flex'
           item.style.alignItems = 'center'
-          item.style.gap = '10px'
+          item.style.gap = '12px'
           item.innerHTML =
-            `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.9;">` +
+            `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:20px;height:20px;flex-shrink:0;opacity:0.9;">` +
             `<rect x="3" y="3" width="6" height="6" rx="1"></rect>` +
             `<rect x="15" y="15" width="6" height="6" rx="1"></rect>` +
             `<path d="M6 9v6a2 2 0 0 0 2 2h7"></path>` +
