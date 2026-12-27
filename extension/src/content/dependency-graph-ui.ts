@@ -2983,58 +2983,64 @@ body.dark .vs-graph-branch-bundle,
   box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.85), 0 8px 24px rgba(16, 185, 129, 0.4) !important;
 }
 
-#vs-flow-jump-graph-btn {
-  position: fixed;
-  z-index: 25;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  border: 1px solid rgba(128, 128, 128, 0.28);
-  background: rgba(255, 255, 255, 0.96);
-  color: #334155;
-  cursor: pointer;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
-  transition: transform 0.14s ease, border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+@property --vs-focus-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
 }
 
-#vs-flow-jump-graph-btn:hover {
-  transform: scale(1.08);
-  border-color: #6366f1;
-  color: #6366f1;
-  background: rgba(99, 102, 241, 0.08);
+@keyframes vs-step-focus-spin {
+  0% { --vs-focus-angle: 0deg; opacity: 1; }
+  85% { --vs-focus-angle: 1080deg; opacity: 1; }
+  100% { --vs-focus-angle: 1080deg; opacity: 0; }
 }
 
-.vs-theme-dark #vs-flow-jump-graph-btn,
-html.dark #vs-flow-jump-graph-btn,
-body.dark #vs-flow-jump-graph-btn {
-  background: rgba(22, 27, 34, 0.96);
-  color: #e2e8f0;
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+@keyframes vs-step-focus-rhombus {
+  0%   { stroke: #6366f1; stroke-width: 5px; filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.8)); }
+  20%  { stroke: #ec4899; stroke-width: 5px; filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.8)); }
+  40%  { stroke: #f59e0b; stroke-width: 5px; filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.8)); }
+  60%  { stroke: #10b981; stroke-width: 5px; filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.8)); }
+  80%  { stroke: #06b6d4; stroke-width: 5px; filter: drop-shadow(0 0 10px rgba(6, 182, 212, 0.8)); }
+  100% { stroke: #6366f1; stroke-width: 2.5px; filter: none; }
 }
 
-.vs-theme-dark #vs-flow-jump-graph-btn:hover,
-html.dark #vs-flow-jump-graph-btn:hover,
-body.dark #vs-flow-jump-graph-btn:hover {
-  border-color: #818cf8;
-  color: #a5b4fc;
-  background: rgba(99, 102, 241, 0.18);
+.vs-step-focus-highlight:not(.vs-graph-card) {
+  position: relative !important;
+  border-radius: 10px !important;
+  overflow: visible !important;
 }
 
-@keyframes vs-flow-focus-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.75); }
-  50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0.25); }
-  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+.vs-step-focus-highlight:not(.vs-graph-card-rhombus)::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: conic-gradient(
+    from var(--vs-focus-angle),
+    #6366f1,
+    #ec4899,
+    #f59e0b,
+    #10b981,
+    #06b6d4,
+    #6366f1
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  z-index: 30;
+  animation: vs-step-focus-spin 1.5s linear forwards;
+  filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.55));
 }
 
-.vs-flow-step-focus-ring {
-  outline: 2.5px solid #6366f1 !important;
-  outline-offset: 2px !important;
-  animation: vs-flow-focus-pulse 0.9s ease-out 2 !important;
-  border-radius: 8px !important;
+.vs-graph-card-rhombus.vs-step-focus-highlight .vs-graph-rhombus-poly {
+  animation: vs-step-focus-rhombus 1.5s linear forwards !important;
 }
 
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-target-highlight {
@@ -3251,7 +3257,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   const collapsedSections = new Set<string>()
   const expandedPaths = new Set<string>()
   const stepSampleCache = new Map<string, unknown>()
-  let savedNativeZoomText = ''
 
   function formatSampleVal(v: unknown): string {
     if (v === undefined) return 'undefined'
@@ -3843,17 +3848,46 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     updateGraphTheme()
   }
 
+  const stepHighlightTimers = new WeakMap<HTMLElement, number>()
+
+  function flashStepHighlight(el: HTMLElement | null): void {
+    if (!el) return
+    const prev = stepHighlightTimers.get(el)
+    if (prev !== undefined) window.clearTimeout(prev)
+    el.classList.remove('vs-step-focus-highlight')
+    void el.offsetWidth
+    el.classList.add('vs-step-focus-highlight')
+    const timer = window.setTimeout(() => {
+      el.classList.remove('vs-step-focus-highlight')
+      stepHighlightTimers.delete(el)
+    }, 1500)
+    stepHighlightTimers.set(el, timer)
+  }
+
+  function closeNativeSidePanel(): void {
+    const closeBtn = document.querySelector<HTMLButtonElement>('[data-testid="slider-close-button"]')
+    if (closeBtn) {
+      closeBtn.click()
+    } else {
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('stepId') || url.searchParams.has('slugName')) {
+        url.searchParams.delete('stepId')
+        url.searchParams.delete('slugName')
+        window.history.replaceState({}, '', url.toString())
+      }
+    }
+  }
+
   async function open(): Promise<void> {
+    const wasInactive = !isGraphActive
     isGraphActive = true
     document.body.classList.add('vs-graph-active')
+    if (wasInactive) {
+      closeNativeSidePanel()
+    }
     ensureLogsDrawerZIndex()
     updateTabButtonsState()
     updateGraphTheme()
-
-    const nativeZoomP = document.querySelector('[data-testid="zoom-controls"] p')
-    if (nativeZoomP && !savedNativeZoomText) {
-      savedNativeZoomText = nativeZoomP.textContent || ''
-    }
 
     const flowPageBox = document.getElementById('flow-page-box')
     const contentBox = flowPageBox?.children[1] as HTMLElement | null
@@ -3917,8 +3951,19 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   async function focusStep(slugName: string): Promise<void> {
     if (!slugName) return
-    hideFlowJumpBtn()
     graphViewMode = 'debug'
+    closeNativeSidePanel()
+    // The native 3-dot menu click on Flow cards can mount the slider asynchronously (~150-450ms later)
+    window.setTimeout(() => {
+      if (isGraphActive && document.querySelector('[data-testid="slider-close-button"]')) {
+        closeNativeSidePanel()
+      }
+    }, 200)
+    window.setTimeout(() => {
+      if (isGraphActive && document.querySelector('[data-testid="slider-close-button"]')) {
+        closeNativeSidePanel()
+      }
+    }, 550)
     await open()
     if (!isGraphActive || !overlayEl || !currentGraphData) return
 
@@ -3963,92 +4008,86 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         } else if (card) {
           card.classList.add('card-step-hovered')
         }
+        flashStepHighlight(card)
       })
     })
   }
 
-  let flowJumpHideTimer: number | undefined
-  let flowJumpActiveSlug: string | null = null
-  const FLOW_JUMP_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>`
+  const FLOW_JUMP_SVG = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.9;"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>`
 
-  function clearFlowJumpHideTimer(): void {
-    if (flowJumpHideTimer !== undefined) {
-      window.clearTimeout(flowJumpHideTimer)
-      flowJumpHideTimer = undefined
+  function extractFlowSlugFromMenuBtn(btn: HTMLElement): string | null {
+    if (btn.closest('.measure-wrapper')) return null
+    const actionWrap = btn.closest<HTMLElement>('[id$="actionbutton"]')
+    if (actionWrap?.id) {
+      const slug = actionWrap.id.replace(/actionbutton$/, '')
+      if (slug) return slug
     }
+    const ifWrap = btn.closest<HTMLElement>('[data-testid^="if-component-"]')
+    if (ifWrap) {
+      const slug = ifWrap.getAttribute('data-testid')?.replace(/^if-component-/, '')
+      if (slug) return slug
+    }
+    const breakWrap = btn.closest<HTMLElement>('[data-testid^="break-component-"]')
+    if (breakWrap) {
+      const slug = breakWrap.getAttribute('data-testid')?.replace(/^break-component-/, '')
+      if (slug) return slug
+    }
+    const stepWrap = btn.closest<HTMLElement>('[data-testid^="step-node-"]')
+    if (stepWrap) {
+      const slug = stepWrap.getAttribute('data-testid')?.replace(/^step-node-/, '')
+      if (slug) return slug
+    }
+    const card = btn.closest<HTMLElement>('.MuiCard-root[id]')
+    if (card?.id) return card.id
+    return null
   }
 
-  function hideFlowJumpBtn(): void {
-    clearFlowJumpHideTimer()
-    flowJumpActiveSlug = null
-    document.getElementById('vs-flow-jump-graph-btn')?.remove()
-  }
-
-  function scheduleHideFlowJumpBtn(): void {
-    clearFlowJumpHideTimer()
-    flowJumpHideTimer = window.setTimeout(() => {
-      hideFlowJumpBtn()
-    }, 180)
-  }
-
-  function showFlowJumpBtn(card: HTMLElement, slugName: string): void {
-    clearFlowJumpHideTimer()
-    flowJumpActiveSlug = slugName
-
-    let btn = document.getElementById('vs-flow-jump-graph-btn') as HTMLButtonElement | null
-    if (!btn) {
-      btn = document.createElement('button')
-      btn.id = 'vs-flow-jump-graph-btn'
-      btn.type = 'button'
-      btn.title = 'Inspect step in Graph View (Debug)'
-      btn.setAttribute('aria-label', 'Inspect step in Graph View')
-      btn.innerHTML = FLOW_JUMP_SVG
-      btn.addEventListener('mouseenter', clearFlowJumpHideTimer)
-      btn.addEventListener('mouseleave', scheduleHideFlowJumpBtn)
-      btn.addEventListener('click', (e) => {
-        e.preventDefault()
-        e.stopPropagation()
-        if (flowJumpActiveSlug) {
-          void focusStep(flowJumpActiveSlug)
-        }
+  function injectGraphMenuItem(slugName: string): void {
+    const menus = document.querySelectorAll<HTMLElement>('.MuiMenu-root, .MuiPopover-root[role="presentation"]')
+    for (const menu of menus) {
+      const menuList = menu.querySelector<HTMLElement>('.MuiMenu-list, [role="menu"]')
+      if (!menuList) continue
+      if (menuList.querySelector('[data-vs-graph-menu-flow="1"]')) continue
+      if (menuList.querySelector('[data-vs-flow-menu-graph="1"]')) continue
+      const item = document.createElement('li')
+      item.setAttribute('role', 'menuitem')
+      item.setAttribute('tabindex', '-1')
+      item.setAttribute('data-vs-flow-menu-graph', '1')
+      const templateItem = menuList.querySelector<HTMLElement>('[role="menuitem"]')
+      item.className = templateItem
+        ? templateItem.className
+        : 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters'
+      item.style.display = 'flex'
+      item.style.alignItems = 'center'
+      item.style.gap = '10px'
+      item.innerHTML = `${FLOW_JUMP_SVG}<span>Graph</span>`
+      item.addEventListener('click', (ev) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        const backdrop = menu.querySelector<HTMLElement>('.MuiBackdrop-root')
+        if (backdrop) backdrop.click()
+        else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        void focusStep(slugName)
       })
-      document.body.appendChild(btn)
+      menuList.appendChild(item)
     }
-
-    const r = card.getBoundingClientRect()
-    const size = 28
-    const left = Math.max(8, Math.min(window.innerWidth - size - 8, r.right + 8))
-    const top = Math.max(52, Math.min(window.innerHeight - size - 8, r.top + r.height / 2 - size / 2))
-    btn.style.left = `${left}px`
-    btn.style.top = `${top}px`
   }
 
-  const onFlowCardMouseOver = (e: MouseEvent): void => {
-    if (isGraphActive || !/\/workflow\/[^/]+\/draft\b/.test(window.location.pathname)) {
-      if (flowJumpActiveSlug) hideFlowJumpBtn()
-      return
-    }
+  const onFlowMenuTriggerClick = (e: MouseEvent): void => {
+    if (isGraphActive || !/\/workflow\/[^/]+\/draft\b/.test(window.location.pathname)) return
     const target = e.target as HTMLElement | null
-    if (!target) return
-    if (target.closest('#vs-flow-jump-graph-btn')) {
-      clearFlowJumpHideTimer()
-      return
-    }
-    const card = target.closest<HTMLElement>('.MuiCard-root[id]')
-    if (!card || card.closest('.measure-wrapper') || !card.id) {
-      if (flowJumpActiveSlug) scheduleHideFlowJumpBtn()
-      return
-    }
-    showFlowJumpBtn(card, card.id)
+    if (!target || target.closest('#vs-dependency-graph-overlay')) return
+    const btn = target.closest<HTMLElement>(
+      'button[aria-label="More actions"], button:has([data-testid="actions-menu-trigger"]), [id$="actionbutton"] button'
+    )
+    if (!btn) return
+    const slugName = extractFlowSlugFromMenuBtn(btn)
+    if (!slugName) return
+    requestAnimationFrame(() => injectGraphMenuItem(slugName))
+    setTimeout(() => injectGraphMenuItem(slugName), 60)
   }
 
-  const onFlowScrollOrWheel = (): void => {
-    if (flowJumpActiveSlug) hideFlowJumpBtn()
-  }
-
-  document.addEventListener('mouseover', onFlowCardMouseOver, true)
-  window.addEventListener('wheel', onFlowScrollOrWheel, { passive: true })
-  window.addEventListener('scroll', onFlowScrollOrWheel, true)
+  document.addEventListener('click', onFlowMenuTriggerClick, true)
 
   function close(): void {
     isGraphActive = false
@@ -4063,13 +4102,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     }
     hideTooltip()
     hideTabTooltip()
-
-    if (savedNativeZoomText) {
-      const nativeZoomP = document.querySelector('[data-testid="zoom-controls"] p')
-      if (nativeZoomP) {
-        nativeZoomP.textContent = savedNativeZoomText
-      }
-    }
 
     // Reselect Flow tab if none is selected
     const flowBtn = document.querySelector('[data-testid="workflow-flow-view-tab"]') as HTMLButtonElement | null
@@ -4295,10 +4327,6 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const zoomPill = overlayEl?.querySelector('#vs-zoom-level')
       if (zoomPill) {
         zoomPill.textContent = zoomText
-      }
-      const nativeZoomP = document.querySelector('[data-testid="zoom-controls"] p')
-      if (nativeZoomP && isGraphActive) {
-        nativeZoomP.textContent = zoomText
       }
     }
   }
@@ -5769,13 +5797,107 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   }
 
   function jumpToStepInFlow(node: FlowGraphNode): void {
+    const sliderEl = document.querySelector<HTMLElement>('.customSliderParent, .custom_slider')
+    const wasSliderOpen = Boolean(sliderEl && sliderEl.getBoundingClientRect().width > 0)
     close()
+
     const isDraft = /\/workflow\/[^/]+\/draft\b/.test(window.location.pathname)
     if (!isDraft) {
       const flowTabBtn = Array.from(document.querySelectorAll<HTMLElement>('button')).find(
         (b) => b.textContent?.trim() === 'Flow'
       )
       flowTabBtn?.click()
+    }
+
+    const getNativeZoomBtn = (selector: string): HTMLButtonElement | null => {
+      const btns = Array.from(document.querySelectorAll<HTMLButtonElement>(selector))
+      return btns.find((b) => !b.closest('#vs-dependency-graph-overlay')) || null
+    }
+
+    const readNativeZoomScale = (): number => {
+      const container = document.getElementById('zoomable-flow-container-parent')
+      if (container) {
+        const inlineMatch = container.style.transform.match(/scale\(([^)]+)\)/)
+        if (inlineMatch) {
+          const s = parseFloat(inlineMatch[1]!)
+          if (Number.isFinite(s) && s > 0) return s
+        }
+      }
+      const controls = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="zoom-controls"]')).find(
+        (el) => !el.closest('#vs-dependency-graph-overlay')
+      )
+      const m = controls?.querySelector('p')?.textContent?.match(/(\d+)/)
+      return m ? parseInt(m[1]!, 10) / 100 : 1
+    }
+
+    const syncFlowZoomToFull = (stepCount = 0, onDone: () => void) => {
+      const curScale = readNativeZoomScale()
+      if ((curScale >= 0.99 && curScale <= 1.01) || stepCount >= 16) {
+        onDone()
+        return
+      }
+      const btn =
+        curScale < 1
+          ? getNativeZoomBtn('[data-testid="zoom-in-button"]')
+          : getNativeZoomBtn('[data-testid="zoom-out-button"]')
+      if (!btn || btn.disabled) {
+        onDone()
+        return
+      }
+      const prevScale = curScale
+      btn.click()
+      window.setTimeout(() => {
+        const nextScale = readNativeZoomScale()
+        // Stop if we overshot across 1.0 or button had no effect (discrete zoom steps)
+        if (
+          Math.abs(nextScale - prevScale) < 0.001 ||
+          (prevScale < 1 && nextScale > 1.01) ||
+          (prevScale > 1 && nextScale < 0.99)
+        ) {
+          onDone()
+          return
+        }
+        syncFlowZoomToFull(stepCount + 1, onDone)
+      }, 40)
+    }
+
+    const panFlowViaNativeDrag = (vp: HTMLElement, dx: number, dy: number) => {
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+      const vpRect = vp.getBoundingClientRect()
+      const startX = vpRect.left + vpRect.width / 2
+      const startY = vpRect.top + vpRect.height / 2
+      // Dispatch directly on `vp` (not a child `.drag-handler` / `.comment-component`)
+      // so viaSocket's React pan handler updates its own state cleanly in sync.
+      vp.dispatchEvent(
+        new MouseEvent('mousedown', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          buttons: 1,
+          clientX: startX,
+          clientY: startY,
+        })
+      )
+      vp.dispatchEvent(
+        new MouseEvent('mousemove', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          buttons: 1,
+          clientX: startX + dx,
+          clientY: startY + dy,
+        })
+      )
+      vp.dispatchEvent(
+        new MouseEvent('mouseup', {
+          bubbles: true,
+          cancelable: true,
+          button: 0,
+          buttons: 0,
+          clientX: startX + dx,
+          clientY: startY + dy,
+        })
+      )
     }
 
     const focusTarget = (attempt = 0) => {
@@ -5794,14 +5916,41 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
         return
       }
 
-      nativeNode.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
-      nativeNode.classList.remove('vs-flow-step-focus-ring')
-      // Force reflow so animation restarts cleanly
-      void nativeNode.offsetWidth
-      nativeNode.classList.add('vs-flow-step-focus-ring')
-      window.setTimeout(() => {
-        nativeNode.classList.remove('vs-flow-step-focus-ring')
-      }, 2200)
+      syncFlowZoomToFull(0, () => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const refreshedNode =
+              node.type === 'trigger' || node.id === 'webhook'
+                ? nativeNode
+                : findVisibleNativeNode(node.slugName || node.id, node.type) ||
+                  findVisibleNativeNode(node.id, node.type) ||
+                  nativeNode
+
+            const container = document.getElementById('zoomable-flow-container-parent')
+            const vp = container?.parentElement
+            if (container && vp) {
+              const vpRect = vp.getBoundingClientRect()
+              const nodeRect = refreshedNode.getBoundingClientRect()
+              const dx = vpRect.left + vpRect.width / 2 - (nodeRect.left + nodeRect.width / 2)
+              const dy = vpRect.top + vpRect.height / 2 - (nodeRect.top + nodeRect.height / 2)
+              panFlowViaNativeDrag(vp, dx, dy)
+            } else {
+              refreshedNode.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+            }
+
+            flashStepHighlight(refreshedNode)
+
+            if (!wasSliderOpen) {
+              const url = new URL(window.location.href)
+              if (url.searchParams.has('stepId') || url.searchParams.has('slugName')) {
+                url.searchParams.delete('stepId')
+                url.searchParams.delete('slugName')
+                window.history.replaceState({}, '', url.toString())
+              }
+            }
+          })
+        })
+      })
     }
 
     requestAnimationFrame(() => focusTarget(0))
@@ -7540,10 +7689,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       themeObserver.disconnect()
       clearInterval(interval)
       document.removeEventListener('click', onDocClick, true)
-      document.removeEventListener('mouseover', onFlowCardMouseOver, true)
-      window.removeEventListener('wheel', onFlowScrollOrWheel)
-      window.removeEventListener('scroll', onFlowScrollOrWheel, true)
-      hideFlowJumpBtn()
+      document.removeEventListener('click', onFlowMenuTriggerClick, true)
       window.removeEventListener('click', onWindowClick)
       window.removeEventListener('keydown', onGraphKeyDown, true)
       document.body.classList.remove('vs-graph-active')
