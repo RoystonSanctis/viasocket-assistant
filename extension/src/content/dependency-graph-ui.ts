@@ -3024,6 +3024,19 @@ body.dark #vs-flow-jump-graph-btn:hover {
   background: rgba(99, 102, 241, 0.18);
 }
 
+@keyframes vs-flow-focus-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.75); }
+  50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0.25); }
+  100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+.vs-flow-step-focus-ring {
+  outline: 2.5px solid #6366f1 !important;
+  outline-offset: 2px !important;
+  animation: vs-flow-focus-pulse 0.9s ease-out 2 !important;
+  border-radius: 8px !important;
+}
+
 #vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card:not(.vs-graph-card-rhombus).card-target-highlight {
   border-color: #0ea5e9 !important;
   box-shadow: 0 0 0 6px rgba(14, 165, 233, 0.85), 0 8px 24px rgba(14, 165, 233, 0.4) !important;
@@ -5710,6 +5723,90 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     })
   }
 
+  function findVisibleNativeNode(id: string, preferredType?: string): HTMLElement | null {
+    const pickVisible = (selector: string): HTMLElement | null => {
+      const all = Array.from(document.querySelectorAll<HTMLElement>(selector))
+      return all.find((el) => !el.closest('.measure-wrapper')) || all[0] || null
+    }
+    const safeId = typeof window !== 'undefined' && window.CSS?.escape ? window.CSS.escape(id) : id
+    if (preferredType === 'ifBlock') {
+      return pickVisible(`[data-testid="if-component-${safeId}"]`) || pickVisible(`[id="${safeId}"]`)
+    }
+    if (preferredType === 'break') {
+      return pickVisible(`[data-testid="break-component-${safeId}"]`) || pickVisible(`[id="${safeId}"]`)
+    }
+    return (
+      pickVisible(`[data-testid="step-node-${safeId}"]`) ||
+      pickVisible(`[id="${safeId}"]`) ||
+      pickVisible(`[data-testid="if-component-${safeId}"]`) ||
+      pickVisible(`[data-testid="break-component-${safeId}"]`)
+    )
+  }
+
+  function syncSliderHeaderIfStale(node: FlowGraphNode): void {
+    const applyFix = () => {
+      const urlSlug = new URLSearchParams(window.location.search).get('slugName') || ''
+      if (urlSlug && urlSlug !== node.slugName && urlSlug !== node.id) return
+      const slider = document.querySelector<HTMLElement>('.customSliderParent, .custom_slider')
+      if (!slider) return
+      const input = slider.querySelector<HTMLInputElement>(
+        'input[placeholder="Plugin Name"], input[placeholder="Action Name"], input[placeholder="Function Name"], input[placeholder="Name"]'
+      )
+      if (!input) return
+      const curVal = input.value.trim()
+      if (/^ifcb[A-Za-z0-9]{6,}$/.test(curVal) && node.title && node.title !== curVal) {
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+        if (setter) {
+          setter.call(input, node.title)
+        } else {
+          input.value = node.title
+        }
+      }
+    }
+    requestAnimationFrame(applyFix)
+    window.setTimeout(applyFix, 100)
+    window.setTimeout(applyFix, 280)
+  }
+
+  function jumpToStepInFlow(node: FlowGraphNode): void {
+    close()
+    const isDraft = /\/workflow\/[^/]+\/draft\b/.test(window.location.pathname)
+    if (!isDraft) {
+      const flowTabBtn = Array.from(document.querySelectorAll<HTMLElement>('button')).find(
+        (b) => b.textContent?.trim() === 'Flow'
+      )
+      flowTabBtn?.click()
+    }
+
+    const focusTarget = (attempt = 0) => {
+      const nativeNode =
+        node.type === 'trigger' || node.id === 'webhook'
+          ? document.querySelector<HTMLElement>('[data-testid="inflow-node-trigger"]') ||
+            document.querySelector<HTMLElement>('[data-testid="inflow-node-webhook"]') ||
+            document.querySelector<HTMLElement>('[data-testid^="inflow-node-"]')
+          : findVisibleNativeNode(node.slugName || node.id, node.type) ||
+            findVisibleNativeNode(node.id, node.type)
+
+      if (!nativeNode) {
+        if (attempt < 15) {
+          window.setTimeout(() => focusTarget(attempt + 1), 120)
+        }
+        return
+      }
+
+      nativeNode.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
+      nativeNode.classList.remove('vs-flow-step-focus-ring')
+      // Force reflow so animation restarts cleanly
+      void nativeNode.offsetWidth
+      nativeNode.classList.add('vs-flow-step-focus-ring')
+      window.setTimeout(() => {
+        nativeNode.classList.remove('vs-flow-step-focus-ring')
+      }, 2200)
+    }
+
+    requestAnimationFrame(() => focusTarget(0))
+  }
+
   function openStepEditor(node: FlowGraphNode): void {
     selectCard(node.id)
 
@@ -5732,29 +5829,20 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       return
     }
 
-    const pickVisible = (selector: string): HTMLElement | null => {
-      const all = Array.from(document.querySelectorAll<HTMLElement>(selector))
-      return all.find((el) => !el.closest('.measure-wrapper')) || all[0] || null
-    }
-
-    const safeId = typeof window !== 'undefined' && window.CSS?.escape ? window.CSS.escape(node.id) : node.id
-    const nativeNode =
-      pickVisible(`[data-testid="if-component-${safeId}"]`) ||
-      pickVisible(`[data-testid="break-component-${safeId}"]`) ||
-      pickVisible(`[data-testid="step-node-${safeId}"]`) ||
-      pickVisible(`[id="${safeId}"]`) ||
-      pickVisible(`[id*="${safeId}"]`)
+    const nativeNode = findVisibleNativeNode(node.slugName || node.id, node.type) || findVisibleNativeNode(node.id, node.type)
 
     if (nativeNode) {
       const target = nativeNode.querySelector<HTMLElement>('.MuiCardActionArea-root') || nativeNode
       target.click()
+      syncSliderHeaderIfStale(node)
       return
     }
 
     const url = new URL(window.location.href)
-    url.searchParams.set('slugName', node.id)
+    url.searchParams.set('slugName', node.slugName || node.id)
     window.history.pushState({}, '', url.toString())
     window.dispatchEvent(new PopStateEvent('popstate'))
+    syncSliderHeaderIfStale(node)
   }
 
   function openStepMenu(node: FlowGraphNode, menuBtn: HTMLElement): void {
@@ -5779,6 +5867,37 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       const positionMenu = () => {
         const menu = document.querySelector<HTMLElement>('.MuiMenu-root, .MuiPopover-root[role="presentation"]')
         const menuPaper = menu?.querySelector<HTMLElement>('.MuiPaper-root')
+        const menuList = menu?.querySelector<HTMLElement>('.MuiMenu-list, [role="menu"]')
+        if (menuList && !menuList.querySelector('[data-vs-graph-menu-flow="1"]')) {
+          const item = document.createElement('li')
+          item.setAttribute('role', 'menuitem')
+          item.setAttribute('tabindex', '-1')
+          item.setAttribute('data-vs-graph-menu-flow', '1')
+          const templateItem = menuList.querySelector<HTMLElement>('[role="menuitem"]')
+          item.className = templateItem
+            ? templateItem.className
+            : 'MuiButtonBase-root MuiMenuItem-root MuiMenuItem-gutters'
+          item.style.display = 'flex'
+          item.style.alignItems = 'center'
+          item.style.gap = '10px'
+          item.innerHTML =
+            `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0;opacity:0.9;">` +
+            `<rect x="3" y="3" width="6" height="6" rx="1"></rect>` +
+            `<rect x="15" y="15" width="6" height="6" rx="1"></rect>` +
+            `<path d="M6 9v6a2 2 0 0 0 2 2h7"></path>` +
+            `</svg>` +
+            `<span>Flow</span>`
+          item.addEventListener('click', (e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            // Dismiss the native MUI menu cleanly
+            const backdrop = menu?.querySelector<HTMLElement>('.MuiBackdrop-root')
+            if (backdrop) backdrop.click()
+            else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+            jumpToStepInFlow(node)
+          })
+          menuList.appendChild(item)
+        }
         if (menuPaper && menuBtn) {
           const rect = menuBtn.getBoundingClientRect()
           menuPaper.style.position = 'fixed'
