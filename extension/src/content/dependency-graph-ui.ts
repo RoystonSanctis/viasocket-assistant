@@ -3010,6 +3010,15 @@ body.dark .vs-graph-branch-bundle,
   overflow: visible !important;
 }
 
+.vs-flow-focus-overlay {
+  position: fixed !important;
+  pointer-events: none !important;
+  z-index: 9999 !important;
+  border-radius: 10px !important;
+  overflow: visible !important;
+}
+
+.vs-flow-focus-overlay::after,
 .vs-step-focus-highlight:not(.vs-graph-card-rhombus)::after {
   content: '';
   position: absolute;
@@ -3850,6 +3859,46 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   }
 
   const stepHighlightTimers = new WeakMap<HTMLElement, number>()
+
+  let flowHighlightCleanup: (() => void) | null = null
+
+  function flashFlowOverlayHighlight(el: HTMLElement | null): void {
+    if (!el) return
+    flowHighlightCleanup?.()
+    flowHighlightCleanup = null
+
+    const ring = document.createElement('div')
+    ring.className = 'vs-flow-focus-overlay'
+    document.body.appendChild(ring)
+
+    let rafId: number | null = null
+    let stopped = false
+    const syncRect = () => {
+      if (stopped || !el.isConnected) return
+      const r = el.getBoundingClientRect()
+      if (r.width <= 0 || r.height <= 0) {
+        ring.style.display = 'none'
+      } else {
+        ring.style.display = 'block'
+        ring.style.left = `${r.left}px`
+        ring.style.top = `${r.top}px`
+        ring.style.width = `${r.width}px`
+        ring.style.height = `${r.height}px`
+      }
+      rafId = window.requestAnimationFrame(syncRect)
+    }
+    syncRect()
+
+    const cleanup = () => {
+      stopped = true
+      if (rafId !== null) window.cancelAnimationFrame(rafId)
+      window.clearTimeout(timer)
+      ring.remove()
+      if (flowHighlightCleanup === cleanup) flowHighlightCleanup = null
+    }
+    const timer = window.setTimeout(cleanup, 1500)
+    flowHighlightCleanup = cleanup
+  }
 
   function flashStepHighlight(el: HTMLElement | null): void {
     if (!el) return
@@ -5965,7 +6014,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
               refreshedNode.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' })
             }
 
-            flashStepHighlight(refreshedNode)
+            flashFlowOverlayHighlight(refreshedNode)
 
             if (!wasSliderOpen) {
               const url = new URL(window.location.href)
@@ -7725,6 +7774,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       window.removeEventListener('vs-step-pasted', onStepPasted)
       window.removeEventListener('vs-step-deleted', onStepDeleted)
       unsubscribeFlowChanged()
+      flowHighlightCleanup?.()
       hideTabTooltip()
       close()
       overlayEl?.remove()
