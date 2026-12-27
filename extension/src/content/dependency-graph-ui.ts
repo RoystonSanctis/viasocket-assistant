@@ -3250,6 +3250,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   let hasDragged = false
   let dragStart = { x: 0, y: 0 }
   let panStart = { x: 0, y: 0 }
+  let canvasAbortController: AbortController | null = null
 
   let lastDrawerOpen = false
   let lastFlowHitId = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('flowhitid') || '' : ''
@@ -3881,6 +3882,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   async function open(): Promise<void> {
     const wasInactive = !isGraphActive
     isGraphActive = true
+    isDragging = false
+    hasDragged = false
     document.body.classList.add('vs-graph-active')
     if (wasInactive) {
       closeNativeSidePanel()
@@ -3951,6 +3954,8 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   async function focusStep(slugName: string): Promise<void> {
     if (!slugName) return
+    isDragging = false
+    hasDragged = false
     graphViewMode = 'debug'
     closeNativeSidePanel()
     // The native 3-dot menu click on Flow cards can mount the slider asynchronously (~150-450ms later)
@@ -4091,6 +4096,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
 
   function close(): void {
     isGraphActive = false
+    isDragging = false
+    hasDragged = false
+    canvasAbortController?.abort()
+    canvasAbortController = null
     unlockActivePaths(true)
     hoveredConn = null
     hoveredKeyInfo = null
@@ -4332,6 +4341,10 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
   }
 
   function setupCanvasInteractions(viewport: HTMLElement): void {
+    canvasAbortController?.abort()
+    canvasAbortController = new AbortController()
+    const { signal } = canvasAbortController
+
     let isZooming = false
     let zoomIdleTimer: number | null = null
     let wheelRafId: number | null = null
@@ -4340,6 +4353,7 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     let pendingClientY = 0
 
     viewport.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return
       const target = e.target as HTMLElement | null
       if (
         !target ||
@@ -4356,29 +4370,42 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
       viewport.classList.add('is-panning')
     })
 
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return
-      const dx = e.clientX - dragStart.x
-      const dy = e.clientY - dragStart.y
-      if (!hasDragged && Math.hypot(dx, dy) > 4) {
-        hasDragged = true
-      }
-      pan.x = panStart.x + dx
-      pan.y = panStart.y + dy
-      updateTransform()
-    })
-
-    window.addEventListener('mouseup', () => {
-      if (isDragging) {
-        isDragging = false
-        viewport.classList.remove('is-panning')
-        if (hasDragged) {
-          setTimeout(() => {
-            hasDragged = false
-          }, 50)
+    window.addEventListener(
+      'mousemove',
+      (e) => {
+        if (!isGraphActive || !isDragging) return
+        if (e.buttons !== 1) {
+          isDragging = false
+          viewport.classList.remove('is-panning')
+          return
         }
-      }
-    })
+        const dx = e.clientX - dragStart.x
+        const dy = e.clientY - dragStart.y
+        if (!hasDragged && Math.hypot(dx, dy) > 4) {
+          hasDragged = true
+        }
+        pan.x = panStart.x + dx
+        pan.y = panStart.y + dy
+        updateTransform()
+      },
+      { signal }
+    )
+
+    window.addEventListener(
+      'mouseup',
+      () => {
+        if (isDragging) {
+          isDragging = false
+          viewport.classList.remove('is-panning')
+          if (hasDragged) {
+            setTimeout(() => {
+              hasDragged = false
+            }, 50)
+          }
+        }
+      },
+      { signal }
+    )
 
     let hoverRafId: number | null = null
     let lastMouseClientX = 0
