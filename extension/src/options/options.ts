@@ -102,7 +102,7 @@ function navigateFromHash(): void {
 }
 
 function initNavigation(): void {
-  const tabs = Array.from(document.querySelectorAll<HTMLAnchorElement>('.nav-item'))
+  const tabs = Array.from(document.querySelectorAll<HTMLAnchorElement>('.nav-item[role="tab"]'))
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', (e) => {
       const targetHash = tab.getAttribute('href')

@@ -3,8 +3,10 @@ const SLIDE_LABELS = [
   'Dependency Graph',
   'Flow ↔ Graph Jump',
   'Execution Heatmap',
-  'Timeline & Export',
+  'Log Timeline',
+  'Export Filtered Logs',
   'Copy, Paste & Beautify',
+  'Subfunctions in JS',
 ]
 
 const AUTO_ADVANCE_MS = 4500
@@ -60,7 +62,13 @@ function goTo(index: number): void {
     d.classList.toggle('active', i === current)
     d.setAttribute('aria-selected', String(i === current))
   })
-  featureItems.forEach((item, i) => item.classList.toggle('active', i === current))
+  featureItems.forEach((item, i) => {
+    const isActive = i === current
+    item.classList.toggle('active', isActive)
+    if (isActive) {
+      item.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  })
 
   restartProgress()
   scheduleNext()

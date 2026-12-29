@@ -504,7 +504,96 @@ body {
 .b3 { left: 38%; width: 42%; background: var(--indigo); animation-delay: 0.5s !important; }
 .b4 { left: 72%; width: 24%; background: var(--mint); animation-delay: 0.7s !important; }
 
-/* Slide 5: Copy / Paste / Beautify */
+/* Slide 6: Export Filtered Logs */
+.visual-export {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.exp-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.exp-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.exp-pill.active {
+  background: var(--mint-soft);
+  border-color: rgba(93, 202, 165, 0.45);
+  color: var(--mint);
+}
+
+.exp-pill.err {
+  background: rgba(248, 113, 113, 0.16);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: var(--danger);
+}
+
+.exp-arrow {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mint-soft);
+  color: var(--mint);
+  display: grid;
+  place-items: center;
+}
+
+.slide.is-active .exp-arrow svg {
+  animation: downloadBounce 1.4s ease-in-out infinite;
+}
+
+.exp-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.5px solid rgba(93, 202, 165, 0.42);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(10px) scale(0.96);
+}
+
+.slide.is-active .exp-file {
+  animation: popIn 0.5s 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.exp-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--mint);
+  color: #072017;
+}
+
+.exp-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.exp-meta strong {
+  font-size: 13px;
+}
+
+.exp-meta span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Slide 7: Copy / Paste / Beautify */
 .tool-card {
   width: 162px;
   background: var(--surface-2);
@@ -551,6 +640,86 @@ body {
 .w70 { width: 70%; }
 .w80 { width: 80%; }
 .w90 { width: 90%; }
+
+/* Slide 8: Subfunctions in JS Steps */
+.visual-subfn {
+  gap: 12px;
+}
+
+.sf-code,
+.sf-form {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sf-code {
+  width: 158px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+.sf-form {
+  width: 162px;
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+.slide.is-active .sf-form {
+  animation: popIn 0.5s 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  border-color: rgba(93, 202, 165, 0.45);
+}
+
+.sf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.sf-line {
+  white-space: nowrap;
+}
+.sf-line.indent { padding-left: 10px; }
+.sf-line.indent2 { padding-left: 20px; }
+.sf-line .k { font-style: normal; color: var(--indigo); }
+.sf-line .f { font-style: normal; color: var(--mint); }
+
+.sf-sync {
+  font-size: 18px;
+  color: var(--mint);
+  animation: pulseX 1.6s ease-in-out infinite;
+}
+
+.sf-field {
+  background: #10151c;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sf-field span {
+  font-size: 9.5px;
+  color: var(--muted);
+}
+
+.sf-field i {
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+}
 
 /* Slider controls */
 .stage-controls {
@@ -649,11 +818,32 @@ body {
 
 .feature-list {
   list-style: none;
-  margin: 0 0 26px;
-  padding: 0;
+  margin: 0 0 22px;
+  padding: 0 6px 0 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  height: 310px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.feature-list::-webkit-scrollbar {
+  width: 5px;
+}
+
+.feature-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.feature-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+}
+
+.feature-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(93, 202, 165, 0.45);
 }
 
 .feature-item {
@@ -675,6 +865,8 @@ body {
 .feature-item:nth-child(4) { animation-delay: 0.48s; }
 .feature-item:nth-child(5) { animation-delay: 0.58s; }
 .feature-item:nth-child(6) { animation-delay: 0.68s; }
+.feature-item:nth-child(7) { animation-delay: 0.78s; }
+.feature-item:nth-child(8) { animation-delay: 0.88s; }
 
 .feature-item:hover {
   background: rgba(255, 255, 255, 0.03);
@@ -807,6 +999,11 @@ body {
 
 @keyframes growBar {
   to { transform: scaleX(1); }
+}
+
+@keyframes downloadBounce {
+  0%, 100% { transform: translateY(-2px); }
+  50% { transform: translateY(3px); }
 }
 
 @keyframes heatReveal {
