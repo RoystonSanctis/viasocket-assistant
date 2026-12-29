@@ -44,6 +44,7 @@ const entries = [
   { in: 'src/main-world/hook.ts', out: 'page-hook', format: 'iife' },
   { in: 'src/offscreen/offscreen.ts', out: 'offscreen', format: 'esm', plugins: [stripOrtCdn] },
   { in: 'src/options/options.ts', out: 'options', format: 'esm' },
+  { in: 'src/welcome/welcome.ts', out: 'welcome', format: 'esm' },
 ]
 
 async function copyStatic() {
@@ -53,7 +54,7 @@ async function copyStatic() {
   manifest.version = pkg.version
   await writeFile(join(dist, 'manifest.json'), JSON.stringify(manifest, null, 2))
 
-  for (const page of ['offscreen/offscreen.html', 'options/options.html', 'options/options.css']) {
+  for (const page of ['offscreen/offscreen.html', 'options/options.html', 'options/options.css', 'welcome/welcome.html', 'welcome/welcome.css']) {
     const src = join(root, 'src', page)
     if (existsSync(src)) await cp(src, join(dist, page.split('/').pop()))
   }

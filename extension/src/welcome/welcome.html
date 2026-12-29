@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Welcome to viaSocket Assistant</title>
+    <link rel="stylesheet" href="welcome.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <div class="layout">
+        <!-- Left: Animated Feature Stage / Slider -->
+        <section class="stage-wrap" aria-label="Feature preview slider">
+          <div class="stage">
+            <div class="stage-chrome">
+              <div class="chrome-dots" aria-hidden="true">
+                <span></span><span></span><span></span>
+              </div>
+              <div class="chrome-pill" id="stage-label">AI &amp; Voice Builder</div>
+              <div class="chrome-progress" aria-hidden="true">
+                <div class="chrome-progress-fill" id="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="slides-viewport" id="slides-viewport">
+              <div class="slides-track" id="slides-track">
+                <!-- Slide 1: AI & Voice Builder -->
+                <article class="slide" data-slide="0">
+                  <div class="visual visual-ai">
+                    <div class="mascot-orb">
+                      <div class="mascot-gloss"></div>
+                      <div class="mascot-eyes">
+                        <span></span><span></span>
+                      </div>
+                    </div>
+                    <div class="plan-card">
+                      <div class="plan-row r1"><i class="tick"></i><span>Plan trigger &amp; steps</span></div>
+                      <div class="plan-row r2"><i class="tick"></i><span>Configure JS &amp; app fields</span></div>
+                      <div class="plan-row r3"><i class="tick"></i><span>Test live &amp; map outputs</span></div>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Slide 2: Interactive Dependency Graph -->
+                <article class="slide" data-slide="1">
+                  <div class="visual visual-graph">
+                    <svg class="graph-edges" viewBox="0 0 360 220" aria-hidden="true">
+                      <path class="edge e1" d="M 96 66 C 145 66, 135 66, 184 66" />
+                      <path class="edge e2" d="M 244 92 C 244 132, 118 110, 118 150" />
+                      <path class="edge e3" d="M 244 92 C 244 132, 268 110, 268 150" />
+                    </svg>
+                    <div class="g-node n-trigger">
+                      <span class="g-dot"></span>Trigger
+                    </div>
+                    <div class="g-node n-js">
+                      <span class="g-badge">JS</span>Transform Data
+                    </div>
+                    <div class="g-node n-app">
+                      <span class="g-dot g-blue"></span>Update Table
+                    </div>
+                    <div class="g-node n-slack">
+                      <span class="g-dot g-amber"></span>Notify Slack
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Slide 3: Flow ↔ Graph Navigation & Highlight -->
+                <article class="slide" data-slide="2">
+                  <div class="visual visual-jump">
+                    <div class="jump-card">
+                      <div class="jump-card-title">
+                        <span class="g-badge g-mint">JS</span>
+                        <span>Process Order</span>
+                      </div>
+                      <div class="jump-menu">
+                        <div class="jm-row">Duplicate</div>
+                        <div class="jm-row jm-active">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="2.5"></circle><circle cx="19" cy="6" r="2.5"></circle><circle cx="19" cy="18" r="2.5"></circle><path d="M7.5 11.2L16.5 6.8"></path><path d="M7.5 12.8L16.5 17.2"></path></svg>
+                          Graph
+                        </div>
+                        <div class="jm-row">Copy</div>
+                      </div>
+                    </div>
+                    <div class="jump-arrow" aria-hidden="true">⇄</div>
+                    <div class="jump-target">
+                      <span class="g-badge g-mint">JS</span>
+                      <span>Process Order</span>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Slide 4: Execution Heatmap -->
+                <article class="slide" data-slide="3">
+                  <div class="visual visual-heatmap">
+                    <div class="heat-flow">
+                      <div class="heat-node hn-high">
+                        <span>Trigger</span>
+                        <span class="heat-badge b-high">100%</span>
+                      </div>
+                      <div class="heat-conn"></div>
+                      <div class="heat-node hn-mid">
+                        <span>IF Condition</span>
+                        <span class="heat-badge b-mid">64% • T/F</span>
+                      </div>
+                      <div class="heat-conn"></div>
+                      <div class="heat-node hn-err">
+                        <span>API Request</span>
+                        <span class="heat-badge b-err">12% • 2% err</span>
+                      </div>
+                    </div>
+                    <div class="heat-scale" aria-hidden="true">
+                      <span>0% vol</span>
+                      <div class="heat-bar"></div>
+                      <span>100% vol</span>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Slide 5: Log Timeline & Export -->
+                <article class="slide" data-slide="4">
+                  <div class="visual visual-logs">
+                    <div class="hm-chips">
+                      <span class="hm-chip ok">Waterfall</span>
+                      <span class="hm-chip warn">Overlap</span>
+                      <span class="hm-chip indigo">Export JSON</span>
+                    </div>
+                    <div class="waterfall">
+                      <div class="wf-row"><span>Trigger</span><div class="wf-track"><i class="wf-bar b1"></i></div></div>
+                      <div class="wf-row"><span>JS Step</span><div class="wf-track"><i class="wf-bar b2"></i></div></div>
+                      <div class="wf-row"><span>API Call</span><div class="wf-track"><i class="wf-bar b3"></i></div></div>
+                      <div class="wf-row"><span>Notify</span><div class="wf-track"><i class="wf-bar b4"></i></div></div>
+                    </div>
+                  </div>
+                </article>
+
+                <!-- Slide 6: Copy, Paste, Export & Beautify -->
+                <article class="slide" data-slide="5">
+                  <div class="visual visual-tools">
+                    <div class="tool-card tc-src">
+                      <div class="tc-head"><span>Step A</span><span class="tc-pill">Copied</span></div>
+                      <div class="tc-line w80"></div>
+                      <div class="tc-line w60"></div>
+                    </div>
+                    <div class="tool-card tc-dst">
+                      <div class="tc-head"><span>Step A (Copy)</span><span class="tc-pill mint">Beautified</span></div>
+                      <div class="tc-line w90"></div>
+                      <div class="tc-line w70"></div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="stage-controls">
+              <button class="nav-btn" id="prev-btn" type="button" aria-label="Previous feature">‹</button>
+              <div class="dots" id="dots" role="tablist" aria-label="Feature slides">
+                <button class="dot active" type="button" data-index="0" aria-label="Slide 1"></button>
+                <button class="dot" type="button" data-index="1" aria-label="Slide 2"></button>
+                <button class="dot" type="button" data-index="2" aria-label="Slide 3"></button>
+                <button class="dot" type="button" data-index="3" aria-label="Slide 4"></button>
+                <button class="dot" type="button" data-index="4" aria-label="Slide 5"></button>
+                <button class="dot" type="button" data-index="5" aria-label="Slide 6"></button>
+              </div>
+              <button class="nav-btn" id="next-btn" type="button" aria-label="Next feature">›</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Brand Header + Feature List + CTA -->
+        <section class="panel">
+          <div class="brand">
+            <img src="icons/icon-48.png" alt="viaSocket Assistant icon" width="32" height="32" />
+            <span class="brand-name">viaSocket Assistant</span>
+            <span class="brand-ver" id="ext-version"></span>
+          </div>
+
+          <h1 class="heading">You’re all set.</h1>
+          <p class="subtitle">
+            Build, debug, and visualize viaSocket workflows faster right on your canvas.
+          </p>
+
+          <ul class="feature-list" id="feature-list">
+            <li class="feature-item active" data-index="0">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+              </span>
+              <div>
+                <strong>AI &amp; Voice Builder</strong>
+                <p>Describe workflows by voice or chat. SOCKET plans, configures, and tests steps with you.</p>
+              </div>
+            </li>
+
+            <li class="feature-item" data-index="1">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M7.5 11.2 16.5 6.8"/><path d="M7.5 12.8 16.5 17.2"/></svg>
+              </span>
+              <div>
+                <strong>Interactive Dependency Graph</strong>
+                <p>Trace inputs, outputs, IF/ELSE branches, and execution paths in Log &amp; Debug views.</p>
+              </div>
+            </li>
+
+            <li class="feature-item" data-index="2">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+              </span>
+              <div>
+                <strong>One-click Flow ↔ Graph Jump</strong>
+                <p>Use the 3-dot menu to jump straight between Flow and Graph with synced zoom and highlight.</p>
+              </div>
+            </li>
+
+            <li class="feature-item" data-index="3">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+              </span>
+              <div>
+                <strong>Execution Heatmap</strong>
+                <p>See step volume, success/error rates, IF True/False splits, and filter logs by error code.</p>
+              </div>
+            </li>
+
+            <li class="feature-item" data-index="4">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16h8"/><path d="M11 11h7"/><path d="M7 6h5"/></svg>
+              </span>
+              <div>
+                <strong>Log Timeline &amp; Export</strong>
+                <p>Spot bottlenecks with latency waterfalls and download filtered logs in one click.</p>
+              </div>
+            </li>
+
+            <li class="feature-item" data-index="5">
+              <span class="f-icon" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              </span>
+              <div>
+                <strong>Copy, Paste, Export &amp; Beautify</strong>
+                <p>Move steps or entire flows across accounts and format JS/JSON in one click.</p>
+              </div>
+            </li>
+          </ul>
+
+          <div class="actions">
+            <button class="cta-btn" id="get-started-btn" type="button">Get started</button>
+            <button class="link-btn" id="settings-btn" type="button">Configure AI key</button>
+          </div>
+
+          <p class="footnote">
+            Private by design — no telemetry. Refresh any open viaSocket tab after installing.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="welcome.js"></script>
+  </body>
+</html>

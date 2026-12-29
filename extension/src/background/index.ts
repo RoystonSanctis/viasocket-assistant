@@ -396,6 +396,9 @@ chrome.runtime.onInstalled.addListener((details) => {
   if (details.reason === 'install' || details.reason === 'update') {
     injectIntoOpenTabs().catch(warn('could not start the assistant in open tabs'))
   }
+  if (details.reason === 'install') {
+    chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') }).catch(warn('could not open welcome page'))
+  }
   ensureConfigAlarm().catch(warn('could not schedule config refresh'))
 })
 
