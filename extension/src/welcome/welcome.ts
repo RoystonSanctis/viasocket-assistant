@@ -7,6 +7,7 @@ const SLIDE_LABELS = [
   'Export Filtered Logs',
   'Copy, Paste & Beautify',
   'Subfunctions in JS',
+  'Smart Step Rename',
 ]
 
 const AUTO_ADVANCE_MS = 4500

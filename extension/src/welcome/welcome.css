@@ -721,6 +721,90 @@ body {
   color: var(--text);
 }
 
+/* Slide 9: Smart Step Rename */
+.visual-rename {
+  flex-direction: column;
+}
+
+.rn-card {
+  width: 100%;
+  max-width: 320px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.rn-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.rn-row span:first-child {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.rn-arrow {
+  color: var(--mint);
+  font-weight: 700;
+}
+
+.rn-new {
+  color: var(--mint);
+  background: var(--mint-soft);
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(93, 202, 165, 0.35);
+}
+
+.rn-refs {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.rn-ref {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #10151c;
+  border: 1px solid var(--border);
+  font-size: 11.5px;
+  opacity: 0.3;
+  transform: translateX(8px);
+}
+
+.rn-ref code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  color: #cbd5e1;
+}
+
+.rn-ref b {
+  color: var(--mint);
+}
+
+.rn-check {
+  font-style: normal;
+  color: var(--mint);
+  font-weight: 800;
+}
+
+.slide.is-active .rn-ref {
+  animation: slideTick 0.42s ease-out forwards;
+}
+.slide.is-active .rr1 { animation-delay: 0.15s; }
+.slide.is-active .rr2 { animation-delay: 0.45s; }
+.slide.is-active .rr3 { animation-delay: 0.75s; }
+
 /* Slider controls */
 .stage-controls {
   display: flex;
@@ -867,6 +951,7 @@ body {
 .feature-item:nth-child(6) { animation-delay: 0.68s; }
 .feature-item:nth-child(7) { animation-delay: 0.78s; }
 .feature-item:nth-child(8) { animation-delay: 0.88s; }
+.feature-item:nth-child(9) { animation-delay: 0.98s; }
 
 .feature-item:hover {
   background: rgba(255, 255, 255, 0.03);
