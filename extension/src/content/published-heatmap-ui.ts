@@ -922,8 +922,56 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
   let cancelLoadAll = false
   let dead = false
   let statsCache: { scriptId: string; data: HeatmapStatsData; ts: number } | null = null
+  const stepLabelCache = new Map<string, string>()
+
+  function extractNodeDisplayName(stepId: string): string | null {
+    const safeId = typeof window !== 'undefined' && window.CSS?.escape ? window.CSS.escape(stepId) : stepId
+    const el =
+      document.querySelector<HTMLElement>(`[data-testid="if-component-${safeId}"]`) ||
+      document.querySelector<HTMLElement>(`[data-testid="step-node-${safeId}"]`) ||
+      document.querySelector<HTMLElement>(`#${safeId}`)
+    if (!el) return null
+
+    // For IF/ELSE blocks, prefer the header/title element inside the condition box
+    const headerCandidate =
+      el.querySelector<HTMLElement>('.ifBlock-title, [data-testid*="title" i], p, h6, h5, span') ||
+      null
+    const tryClean = (raw: string | null | undefined): string | null => {
+      if (!raw) return null
+      let s = raw.replace(/\s+/g, ' ').trim()
+      // Strip leading IF/ELSE badge word or trailing chevron/count/menu glyphs
+      s = s.replace(/^(IF|ELSE)\s+/i, '').replace(/\s+\d+%.*$/, '').replace(/[▾▴⌄]+$/g, '').trim()
+      if (!s || /^ifcb[A-Za-z0-9]+$/.test(s) || s === stepId || s === 'IF' || s === 'ELSE') return null
+      return s
+    }
+
+    // Walk candidate text elements (skip our own heatmap badges)
+    const candidates = el.querySelectorAll<HTMLElement>('p, h6, h5, span, div')
+    for (const node of candidates) {
+      if (node.closest(`.${BADGE_CLASS}`) || node.children.length > 2) continue
+      const cleaned = tryClean(node.textContent)
+      if (cleaned && cleaned.length <= 60) return cleaned
+    }
+    return tryClean(headerCandidate?.textContent)
+  }
+
+  function resolveStepLabel(stepId: string): string {
+    const cached = stepLabelCache.get(stepId)
+    if (cached) return cached
+    if (/^ifcb[A-Za-z0-9]+$/i.test(stepId) || /^[A-Za-z0-9]{12}$/.test(stepId)) {
+      const domName = extractNodeDisplayName(stepId)
+      if (domName) {
+        stepLabelCache.set(stepId, domName)
+        return domName
+      }
+    }
+    return formatStepLabel(stepId)
+  }
+
   let stepFilters = new Map<string, StepFilterValue>()
   let showMatchList = false
+  let matchListScrollTop = 0
+  let matchListLimit = 100
   let legendOpen = true
   let activePopoverStepId: string | null = null
   let hidePopoverTimer: number | undefined
@@ -1051,7 +1099,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     head.className = 'vs-hp-head'
     const title = document.createElement('div')
     title.className = 'vs-hp-title'
-    title.textContent = formatStepLabel(stepId)
+    title.textContent = resolveStepLabel(stepId)
     head.appendChild(title)
 
     const vol = document.createElement('span')
@@ -1188,7 +1236,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         allErrBtn.type = 'button'
         allErrBtn.className = `vs-hp-code-btn${allErrActive ? ' active' : ''}`
         allErrBtn.textContent = `Error (${stat.errorCount})`
-        allErrBtn.title = `Filter logs where ${formatStepLabel(stepId)} errored`
+        allErrBtn.title = `Filter logs where ${resolveStepLabel(stepId)} errored`
         allErrBtn.addEventListener('click', (e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -1202,7 +1250,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
         codeBtn.type = 'button'
         codeBtn.className = `vs-hp-code-btn${isCodeActive ? ' active' : ''}`
         codeBtn.textContent = `${code} (${count})`
-        codeBtn.title = `Filter logs where ${formatStepLabel(stepId)} failed with ${code}`
+        codeBtn.title = `Filter logs where ${resolveStepLabel(stepId)} failed with ${code}`
         codeBtn.addEventListener('click', (e) => {
           e.preventDefault()
           e.stopPropagation()
@@ -1373,11 +1421,23 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
     if (!isPublishedRoute()) {
       if (wrap) wrap.remove()
       removeLegendPanel()
-      if (active) {
-        active = false
-        clearHeatmapFromDom()
-      }
+      // Preserve `active`, `legendOpen`, `stepFilters`, `showMatchList`, and `statsCache`
+      // so returning to Published restores the Heat Map in the exact same state.
+      clearHeatmapFromDom()
       return
+    }
+
+    const curScriptId = getScriptIdFromPath() || ''
+    if (statsCache && curScriptId && statsCache.scriptId !== curScriptId) {
+      cancelLoadAll = true
+      loadingAll = false
+      stepFilters.clear()
+      stepLabelCache.clear()
+      showMatchList = false
+      matchListScrollTop = 0
+      matchListLimit = 100
+      statsCache = null
+      clearHeatmapFromDom()
     }
 
     if (!wrap) {
@@ -1437,6 +1497,11 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       panelWrap = document.createElement('div')
       panelWrap.id = LEGEND_PANEL_ID
       document.body.appendChild(panelWrap)
+    } else {
+      const prevMatchList = panelWrap.querySelector<HTMLElement>('.vs-heatmap-match-list')
+      if (prevMatchList && prevMatchList.isConnected && prevMatchList.clientHeight > 0) {
+        matchListScrollTop = prevMatchList.scrollTop
+      }
     }
     panelWrap.replaceChildren()
 
@@ -1559,7 +1624,7 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
                 : fVal.status === 'false'
                   ? 'False'
                   : 'Err'
-          nameSpan.textContent = `${formatStepLabel(fStepId)} · ${statusLabel}${codeLabel}`
+          nameSpan.textContent = `${resolveStepLabel(fStepId)} · ${statusLabel}${codeLabel}`
           nameSpan.title = `${fStepId} (${statusLabel}${codeLabel})`
           const xBtn = document.createElement('button')
           xBtn.type = 'button'
@@ -1605,7 +1670,8 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
           const list = document.createElement('div')
           list.className = 'vs-heatmap-match-list'
           const currentHitId = new URLSearchParams(window.location.search).get('flowhitid') || ''
-          for (const entry of matches.slice(0, 100)) {
+          const visibleMatches = matches.slice(0, matchListLimit)
+          for (const entry of visibleMatches) {
             const rowBtn = document.createElement('button')
             rowBtn.type = 'button'
             rowBtn.className = `vs-heatmap-match-item${entry.flowHitId === currentHitId ? ' current' : ''}`
@@ -1626,13 +1692,91 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
             rowBtn.addEventListener('click', (e) => {
               e.preventDefault()
               e.stopPropagation()
+              // Lock scroll position before any DOM update or sidebar sync triggers a re-render
+              matchListScrollTop = list.scrollTop
+              // Immediately reflect selection in the matching logs list
+              list.querySelectorAll('.vs-heatmap-match-item.current').forEach((el) => el.classList.remove('current'))
+              rowBtn.classList.add('current')
+
               const url = new URL(window.location.href)
               url.searchParams.set('flowhitid', entry.flowHitId)
-              bridge.navigate(url.pathname + url.search + url.hash)
+              const nextUrl = url.pathname + url.search + url.hash
+              const applyFallbackNav = () => {
+                if (new URLSearchParams(window.location.search).get('flowhitid') !== entry.flowHitId) {
+                  window.history.pushState({}, '', nextUrl)
+                  window.dispatchEvent(new PopStateEvent('popstate'))
+                }
+              }
+
+              const sent = bridge.navigate(nextUrl)
+              if (!sent) {
+                applyFallbackNav()
+              } else {
+                window.setTimeout(() => {
+                  applyFallbackNav()
+                  if (!dead && active && isPublishedRoute() && statsCache && statsCache.scriptId === scriptId) {
+                    applyHeatmapToDom(statsCache.data)
+                  }
+                }, 80)
+              }
             })
             list.appendChild(rowBtn)
           }
+
+          if (matches.length > matchListLimit) {
+            const listActions = document.createElement('div')
+            listActions.className = 'vs-heatmap-actions'
+            listActions.style.marginTop = '4px'
+            listActions.style.paddingTop = '4px'
+
+            const showMoreBtn = document.createElement('button')
+            showMoreBtn.type = 'button'
+            showMoreBtn.className = 'vs-heatmap-action-btn'
+            const remaining = matches.length - matchListLimit
+            showMoreBtn.textContent = `Show +${Math.min(100, remaining)}`
+            showMoreBtn.addEventListener('click', (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              matchListScrollTop = list.scrollTop
+              matchListLimit += 100
+              renderControls()
+            })
+            listActions.appendChild(showMoreBtn)
+
+            const showAllBtn = document.createElement('button')
+            showAllBtn.type = 'button'
+            showAllBtn.className = 'vs-heatmap-action-btn primary'
+            showAllBtn.textContent = `Show all (${matches.length})`
+            showAllBtn.addEventListener('click', (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+              matchListScrollTop = list.scrollTop
+              matchListLimit = matches.length
+              renderControls()
+            })
+            listActions.appendChild(showAllBtn)
+
+            list.appendChild(listActions)
+          }
+
+          const savedScrollTop = matchListScrollTop
+          let restoringScroll = savedScrollTop > 0
+          list.addEventListener('scroll', () => {
+            if (restoringScroll) return
+            if (list.clientHeight > 0) {
+              matchListScrollTop = list.scrollTop
+            }
+          }, { passive: true })
           filtersBox.appendChild(list)
+          if (savedScrollTop > 0) {
+            list.scrollTop = savedScrollTop
+            requestAnimationFrame(() => {
+              if (list.isConnected) {
+                list.scrollTop = savedScrollTop
+              }
+              restoringScroll = false
+            })
+          }
         }
 
         legend.appendChild(filtersBox)
@@ -1761,7 +1905,10 @@ export function initPublishedHeatmapUI(bridge: PageBridge): PublishedHeatmapCont
       cancelLoadAll = true
       loadingAll = false
       stepFilters.clear()
+      stepLabelCache.clear()
       showMatchList = false
+      matchListScrollTop = 0
+      matchListLimit = 100
       clearHeatmapFromDom()
       renderControls()
       return

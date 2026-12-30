@@ -4316,6 +4316,196 @@ function install(): void {
     }
   }
 
+  function flashSidebarLogRow(row: HTMLElement): void {
+    const prevOutline = row.style.outline
+    const prevOffset = row.style.outlineOffset
+    row.style.outline = '2px solid #f97316'
+    row.style.outlineOffset = '-2px'
+    window.setTimeout(() => {
+      row.style.outline = prevOutline
+      row.style.outlineOffset = prevOffset
+    }, 1500)
+  }
+
+  function findRenderedSidebarLogRow(flowHitId: string): HTMLElement | null {
+    const rows = document.querySelectorAll<HTMLElement>('[data-testid="log-block-item"]')
+    for (const row of rows) {
+      const fk = Object.keys(row).find((k) => k.startsWith('__reactFiber$'))
+      if (!fk) continue
+      let cur = (row as unknown as Record<string, unknown>)[fk] as
+        | { memoizedProps?: { value?: { flowHitId?: unknown; id?: unknown }; onLogSelected?: unknown }; return?: unknown }
+        | null
+      for (let depth = 0; depth < 12 && cur; depth++) {
+        const props = cur.memoizedProps
+        if (props?.onLogSelected && props.value && typeof props.value === 'object') {
+          const hit = props.value.flowHitId ?? props.value.id
+          if (hit === flowHitId) return row
+          break
+        }
+        cur = (cur.return ?? null) as typeof cur
+      }
+    }
+    return null
+  }
+
+  let pendingLogSearchToken = 0
+
+  interface LogListFiberState {
+    listInstance: { scrollToItem: (idx: number, align?: string) => void }
+    logsToDisplay: Array<{ flowHitId?: unknown; flowhitid?: unknown; id?: unknown }>
+    nextLogs?: () => unknown
+    hasMoreLogs?: boolean
+    isLoading?: boolean
+  }
+
+  function readLogListFiber(): LogListFiberState | null {
+    const anyRow = document.querySelector<HTMLElement>('[data-testid="log-block-item"]')
+    if (!anyRow) return null
+
+    let scroller: HTMLElement | null = anyRow.parentElement
+    while (scroller && scroller !== document.body) {
+      const cs = getComputedStyle(scroller)
+      if ((cs.overflowY === 'auto' || cs.overflowY === 'scroll') && scroller.scrollHeight > scroller.clientHeight + 2) {
+        break
+      }
+      scroller = scroller.parentElement
+    }
+    if (!scroller || scroller === document.body) return null
+
+    const fk = Object.keys(scroller).find((k) => k.startsWith('__reactFiber$'))
+    if (!fk) return null
+
+    let listInstance: { scrollToItem?: (idx: number, align?: string) => void } | null = null
+    let logsToDisplay: Array<{ flowHitId?: unknown; flowhitid?: unknown; id?: unknown }> | null = null
+    let nextLogs: (() => unknown) | undefined
+    let hasMoreLogs: boolean | undefined
+    let isLoading: boolean | undefined
+
+    let cur = (scroller as unknown as Record<string, unknown>)[fk] as
+      | {
+          stateNode?: { scrollToItem?: (idx: number, align?: string) => void } | null
+          memoizedProps?: {
+            logsToDisplay?: Array<{ flowHitId?: unknown; flowhitid?: unknown; id?: unknown }>
+            nextLogs?: () => unknown
+            hasMoreLogs?: boolean
+            isLoading?: boolean
+          }
+          return?: unknown
+        }
+      | null
+
+    for (let i = 0; i < 16 && cur; i++) {
+      if (!listInstance && typeof cur.stateNode?.scrollToItem === 'function') {
+        listInstance = cur.stateNode
+      }
+      const p = cur.memoizedProps
+      if (!logsToDisplay && Array.isArray(p?.logsToDisplay)) {
+        logsToDisplay = p.logsToDisplay
+        if (typeof p.nextLogs === 'function') nextLogs = p.nextLogs
+        if (typeof p.hasMoreLogs === 'boolean') hasMoreLogs = p.hasMoreLogs
+        if (typeof p.isLoading === 'boolean') isLoading = p.isLoading
+      }
+      if (listInstance && logsToDisplay) break
+      cur = (cur.return ?? null) as typeof cur
+    }
+
+    if (!listInstance?.scrollToItem || !logsToDisplay) return null
+    return {
+      listInstance: listInstance as { scrollToItem: (idx: number, align?: string) => void },
+      logsToDisplay,
+      nextLogs,
+      hasMoreLogs,
+      isLoading,
+    }
+  }
+
+  function scrollAndSelectLogAtIndex(
+    listInstance: { scrollToItem: (idx: number, align?: string) => void },
+    idx: number,
+    flowHitId: string
+  ): void {
+    listInstance.scrollToItem(idx, 'center')
+    const selectAfterRender = (attempt: number) => {
+      const rendered = findRenderedSidebarLogRow(flowHitId)
+      if (rendered) {
+        rendered.click()
+        flashSidebarLogRow(rendered)
+      } else if (attempt < 6) {
+        window.setTimeout(() => selectAfterRender(attempt + 1), 60)
+      }
+    }
+    requestAnimationFrame(() => selectAfterRender(0))
+  }
+
+  function scrollVirtualizedLogListToHit(flowHitId: string): boolean {
+    const info = readLogListFiber()
+    if (!info) return false
+
+    const token = ++pendingLogSearchToken
+    const idx = info.logsToDisplay.findIndex((item) => (item?.flowHitId ?? item?.flowhitid ?? item?.id) === flowHitId)
+    if (idx >= 0) {
+      scrollAndSelectLogAtIndex(info.listInstance, idx, flowHitId)
+      return true
+    }
+
+    // If the log isn't loaded in the left sidebar yet, paginate `nextLogs()` until it appears (bounded).
+    if (!info.nextLogs || info.hasMoreLogs === false) return false
+
+    let pagesTried = 0
+    let lastLen = info.logsToDisplay.length
+    const tryLoadMore = () => {
+      if (token !== pendingLogSearchToken || pagesTried >= 25) return
+      const cur = readLogListFiber()
+      if (!cur) return
+
+      const foundIdx = cur.logsToDisplay.findIndex((item) => (item?.flowHitId ?? item?.flowhitid ?? item?.id) === flowHitId)
+      if (foundIdx >= 0) {
+        scrollAndSelectLogAtIndex(cur.listInstance, foundIdx, flowHitId)
+        return
+      }
+      if (cur.hasMoreLogs === false || !cur.nextLogs) return
+      if (cur.isLoading) {
+        window.setTimeout(tryLoadMore, 180)
+        return
+      }
+      if (pagesTried > 0 && cur.logsToDisplay.length === lastLen) {
+        // One extra settle wait in case the previous fetch just resolved
+        window.setTimeout(tryLoadMore, 250)
+        pagesTried++
+        return
+      }
+      lastLen = cur.logsToDisplay.length
+      pagesTried++
+      try {
+        cur.nextLogs()
+      } catch {
+        return
+      }
+      window.setTimeout(tryLoadMore, 260)
+    }
+
+    tryLoadMore()
+    // Return false so the URL & canvas update immediately while the sidebar pages forward
+    return false
+  }
+
+  function selectSidebarLogByHitId(flowHitId: string): boolean {
+    // 1. Try scrolling the virtualized Run history list to exact index first (handles both visible & offscreen logs)
+    if (scrollVirtualizedLogListToHit(flowHitId)) {
+      return true
+    }
+
+    // 2. Fallback: row is already rendered directly in the DOM
+    const row = findRenderedSidebarLogRow(flowHitId)
+    if (row) {
+      row.click()
+      row.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      flashSidebarLogRow(row)
+      return true
+    }
+    return false
+  }
+
   function navigate(url: string, replace: boolean): void {
     if (!url.startsWith('/') || url.startsWith('//') || url.length > 2048) return
     let target: URL
@@ -4326,6 +4516,12 @@ function install(): void {
     }
     if (target.origin !== location.origin) return
     const next = target.pathname + target.search + target.hash
+
+    const targetHitId = target.searchParams.get('flowhitid')
+    if (targetHitId && target.pathname === location.pathname && selectSidebarLogByHitId(targetHitId)) {
+      post({ type: 'navigated', url: location.href })
+      return
+    }
 
     const stepId = target.searchParams.get('stepId')
     const slugName = target.searchParams.get('slugName')
