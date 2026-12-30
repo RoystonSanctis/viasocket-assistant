@@ -1340,9 +1340,11 @@ body.dark .vs-graph-card-break.vs-graph-card-not-run,
 
 .vs-theme-light .vs-graph-status-chip.paused,
 #vs-dependency-graph-overlay.vs-theme-light .vs-graph-status-chip.paused {
-  background: rgba(245, 127, 23, 0.14);
-  color: rgb(217, 119, 6);
-  border: 1px solid rgba(245, 127, 23, 0.3);
+  background: rgba(249, 115, 22, 0.16) !important;
+  color: #c2410c !important;
+  border: 1.5px solid #f97316 !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
 }
 
 .vs-theme-light .vs-graph-status-chip.unsaved,
@@ -1384,9 +1386,12 @@ body.dark .vs-graph-status-chip.deleted,
 html.dark .vs-graph-status-chip.paused,
 body.dark .vs-graph-status-chip.paused,
 #vs-dependency-graph-overlay.vs-theme-dark .vs-graph-status-chip.paused {
-  background: rgba(245, 127, 23, 0.22);
-  color: #fde047;
-  border: 1px solid rgba(253, 224, 71, 0.35);
+  background: rgba(249, 115, 22, 0.24) !important;
+  color: #fdba74 !important;
+  border: 1.5px solid #fb923c !important;
+  font-weight: 700 !important;
+  opacity: 1 !important;
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.35);
 }
 
 .vs-theme-dark .vs-graph-status-chip.unsaved,
@@ -1419,8 +1424,11 @@ body.dark .vs-graph-status-chip.unsaved,
 
 .vs-theme-light .vs-graph-card[data-status="paused"],
 #vs-dependency-graph-overlay.vs-theme-light .vs-graph-card[data-status="paused"] {
-  background-color: #fffdf2;
-  border-color: rgba(245, 127, 23, 0.35);
+  background-color: #fff7ed !important;
+  border: 2px solid #f97316 !important;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.24), 0 6px 18px rgba(249, 115, 22, 0.14) !important;
+  opacity: 1 !important;
+  filter: none !important;
 }
 
 .vs-theme-light .vs-graph-card[data-status="unsaved"],
@@ -1466,8 +1474,11 @@ body.dark .vs-graph-card[data-status="deleted"],
 html.dark .vs-graph-card[data-status="paused"],
 body.dark .vs-graph-card[data-status="paused"],
 #vs-dependency-graph-overlay.vs-theme-dark .vs-graph-card[data-status="paused"] {
-  background-color: rgba(245, 127, 23, 0.08);
-  border-color: rgba(253, 224, 71, 0.35);
+  background-color: rgba(249, 115, 22, 0.12) !important;
+  border: 2px solid #fb923c !important;
+  box-shadow: 0 0 0 1px rgba(249, 115, 22, 0.28), 0 0 18px rgba(249, 115, 22, 0.22) !important;
+  opacity: 1 !important;
+  filter: none !important;
 }
 
 .vs-theme-dark .vs-graph-card[data-status="unsaved"],
@@ -1528,7 +1539,7 @@ body.dark .vs-graph-card[data-status="active"],
   background-color: #f9fafb !important;
 }
 
-.vs-graph-card-not-run {
+.vs-graph-card-not-run:not([data-status="paused"]) {
   opacity: 0.56 !important;
   filter: grayscale(1) !important;
   transition: opacity 0.2s ease, filter 0.2s ease, border-color 0.15s ease !important;
@@ -2909,7 +2920,7 @@ body.dark .vs-graph-branch-bundle,
   opacity: 0.08 !important;
 }
 
-#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-not-run {
+#vs-dependency-graph-overlay.vs-graph-overview-mode .vs-graph-card-not-run:not([data-status="paused"]) {
   opacity: 0.38 !important;
   filter: grayscale(1) !important;
 }
@@ -2943,7 +2954,7 @@ body.dark .vs-graph-branch-bundle,
   filter: none !important;
 }
 
-#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight):not(.card-connected-highlight) {
+#vs-dependency-graph-overlay.has-debug-hover .vs-graph-card:not(.card-step-hovered):not(.card-source-highlight):not(.card-target-highlight):not(.card-connected-highlight):not([data-status="paused"]) {
   opacity: 0.2 !important;
   filter: grayscale(1) !important;
 }
@@ -6175,15 +6186,18 @@ export function initDependencyGraphUI(bridge: PageBridge): DependencyGraphContro
     const isIfNode = node.type === 'ifBlock' || node.type === 'if'
     const isBreakNode = node.type === 'break'
 
+    const isPausedStep = node.stepStatus === 'paused'
     const statusChipHtml = isDeletedFromFlow
       ? `<span class="vs-graph-status-chip deleted" title="${escapeHtml(node.statusLabel || 'Deleted from flow')}">${escapeHtml(node.statusLabel || 'Deleted from flow')}</span>`
-      : node.hasError
-        ? `<span class="vs-graph-status-chip error" title="${escapeHtml(node.statusLabel || 'Error')}">${escapeHtml(node.statusLabel || 'Error')}</span>`
-        : isNotRun
-          ? `<span class="vs-graph-status-chip not-run" title="${escapeHtml(node.statusLabel || 'Did not run')}">${escapeHtml(node.statusLabel || 'Did not run')}</span>`
-          : node.statusLabel && node.stepStatus && node.stepStatus !== 'active'
-            ? `<span class="vs-graph-status-chip ${node.stepStatus}" title="${escapeHtml(node.statusLabel)}">${escapeHtml(node.statusLabel)}</span>`
-            : ''
+      : isPausedStep
+        ? `<span class="vs-graph-status-chip paused" title="Paused in flow">Paused</span>${node.hasError ? `<span class="vs-graph-status-chip error" title="${escapeHtml(node.statusLabel || 'Error')}">${escapeHtml(node.statusLabel || 'Error')}</span>` : ''}`
+        : node.hasError
+          ? `<span class="vs-graph-status-chip error" title="${escapeHtml(node.statusLabel || 'Error')}">${escapeHtml(node.statusLabel || 'Error')}</span>`
+          : isNotRun
+            ? `<span class="vs-graph-status-chip not-run" title="${escapeHtml(node.statusLabel || 'Did not run')}">${escapeHtml(node.statusLabel || 'Did not run')}</span>`
+            : node.statusLabel && node.stepStatus && node.stepStatus !== 'active'
+              ? `<span class="vs-graph-status-chip ${node.stepStatus}" title="${escapeHtml(node.statusLabel)}">${escapeHtml(node.statusLabel)}</span>`
+              : ''
 
     if (isIfNode) {
       card.classList.add('vs-graph-card-rhombus')

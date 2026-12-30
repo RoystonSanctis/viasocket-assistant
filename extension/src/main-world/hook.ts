@@ -2209,7 +2209,7 @@ function install(): void {
             statusLabel = 'Deleted from flow'
           } else if (hasError) {
             statusLabel = 'Error'
-          } else if (notInLog) {
+          } else if (notInLog && stepStatus !== 'paused') {
             statusLabel = 'Did not run'
           }
         }
